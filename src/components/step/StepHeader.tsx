@@ -1,10 +1,19 @@
 import type { Step } from "@/lib/schema";
 
+const dateFormat = new Intl.DateTimeFormat("he-IL", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
+
+function GuideDate({ date }: { date: string }) {
+  return (
+    <time dateTime={date}>
+      {dateFormat.format(new Date(`${date}T00:00:00Z`))}
+    </time>
+  );
+}
+
 export function StepHeader({ step }: { step: Step }) {
-  const reviewed = new Intl.DateTimeFormat("he-IL", {
-    dateStyle: "long",
-    timeZone: "UTC",
-  }).format(new Date(`${step.lastReviewed}T00:00:00Z`));
 
   return (
     <header className="flex items-start gap-4">
@@ -19,7 +28,11 @@ export function StepHeader({ step }: { step: Step }) {
           {step.summary}
         </p>
         <p className="mt-3 text-sm text-[var(--gray-500)]">
-          עודכן לאחרונה: {reviewed} · <a href="#sources">מקורות ואסמכתאות</a>
+          {step.lastDataUpdated && (
+            <>עדכון נתונים אחרון: <GuideDate date={step.lastDataUpdated} /> · </>
+          )}
+          נבדק לאחרונה: <GuideDate date={step.lastReviewed} /> ·{" "}
+          <a href="#sources">מקורות ואסמכתאות</a>
         </p>
       </div>
     </header>
