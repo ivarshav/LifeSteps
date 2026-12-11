@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   isExternalHref,
@@ -39,9 +39,16 @@ describe("external-link icons", () => {
       expect(internal.querySelector("[data-external-link-icon]")).toBeNull();
       expect(internal.hasAttribute("target")).toBe(false);
     }
-    expect(isExternalHref("https://life-steps.herokuapp.com/about")).toBe(
-      false,
-    );
+  });
+
+  it("treats the public LifeSteps host as internal and the retired host as external", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    try {
+      expect(isExternalHref("https://lifestepsil.vercel.app/about/")).toBe(false);
+      expect(isExternalHref("https://life-steps.herokuapp.com/about")).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("renders the shared icon on task resource links", () => {
