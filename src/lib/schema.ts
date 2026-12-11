@@ -213,7 +213,6 @@ export const StepSchema = z
     relatedStepIds: z.array(KebabCaseSchema).optional(),
     disclaimer: NonEmptyStringSchema.optional(),
     lastReviewed: IsoDateSchema,
-    lastDataUpdated: IsoDateSchema.optional(),
     sources: z.array(LinkSchema).min(1),
     status: z.enum(["published", "coming-soon"]).optional(),
   })
