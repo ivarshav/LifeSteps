@@ -146,10 +146,6 @@ When in doubt: describe the *type* of cost, not the amount.
 **`lastReviewed` is the date you actually checked the facts** — not the date you edited the
 file. It is displayed publicly on the page so readers can judge staleness themselves.
 
-**`lastDataUpdated` is optional.** Set it when the guide's data changes (for example, a
-fee, deadline, or required form). A data correction does not reset `lastReviewed`
-unless you also check the guide's facts. Leave it unset if the update date is unknown.
-
 The build **warns at 12 months** and **fails at 18**. This is deliberately aggressive:
 Israeli fees, forms and procedures change often enough that an 18-month-old checklist is a
 liability.
@@ -219,7 +215,6 @@ Consistently more than 8 tasks per section usually means the step should be spli
 | `faq` | | 3–5 real questions |
 | `relatedStepIds` | | See `plan/docs/06 §6` |
 | `disclaimer` | | Overrides the sitewide default |
-| `lastDataUpdated` | | `YYYY-MM-DD` |
 | `lastReviewed` | ✅ | `YYYY-MM-DD` |
 | `sources` | ✅ | Min 1 |
 | `status` | | `"published"` or `"coming-soon"` |
