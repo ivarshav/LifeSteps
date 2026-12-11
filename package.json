@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "next dev",
     "build": "npm run validate:content && npm run build:search && next build",
-    "heroku-postbuild": "npm run build",
     "start": "node server.js",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
