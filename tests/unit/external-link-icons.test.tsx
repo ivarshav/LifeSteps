@@ -41,11 +41,11 @@ describe("external-link icons", () => {
     }
   });
 
-  it("treats the public LifeSteps host as internal and the retired host as external", () => {
+  it("treats the public LifeSteps host as internal and a different host as external", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     try {
       expect(isExternalHref("https://lifestepsil.vercel.app/about/")).toBe(false);
-      expect(isExternalHref("https://life-steps.herokuapp.com/about")).toBe(true);
+      expect(isExternalHref("https://example.com/about/")).toBe(true);
     } finally {
       vi.unstubAllEnvs();
     }
