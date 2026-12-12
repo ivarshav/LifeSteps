@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { getPublishedSteps } from "@/lib/content";
 import {
   buildPersonalPath,
+  isPersonalPathTitle,
   lifeStages,
+  nextPersonalPathTitle,
+  PERSONAL_PATH_TITLE,
   type RefinementId,
 } from "@/lib/personal-path";
 
@@ -122,5 +125,29 @@ describe("personal path", () => {
     ]);
     expect(sparse.items).toEqual([]);
     expect(sparse.refinements).toEqual([]);
+  });
+
+  it("names saved personal paths without reusing an existing title", () => {
+    expect(nextPersonalPathTitle([])).toBe(PERSONAL_PATH_TITLE);
+    expect(nextPersonalPathTitle(["רשימה אחרת", undefined])).toBe(
+      PERSONAL_PATH_TITLE,
+    );
+    expect(nextPersonalPathTitle([PERSONAL_PATH_TITLE])).toBe(
+      `${PERSONAL_PATH_TITLE} 2`,
+    );
+    expect(
+      nextPersonalPathTitle([PERSONAL_PATH_TITLE, `${PERSONAL_PATH_TITLE} 2`]),
+    ).toBe(`${PERSONAL_PATH_TITLE} 3`);
+    expect(
+      nextPersonalPathTitle([PERSONAL_PATH_TITLE], `${PERSONAL_PATH_TITLE} 2`),
+    ).toBe(`${PERSONAL_PATH_TITLE} 2`);
+  });
+
+  it("recognizes only personal-path titles", () => {
+    expect(isPersonalPathTitle(PERSONAL_PATH_TITLE)).toBe(true);
+    expect(isPersonalPathTitle(`${PERSONAL_PATH_TITLE} 12`)).toBe(true);
+    expect(isPersonalPathTitle("רשימת צעדים")).toBe(false);
+    expect(isPersonalPathTitle(undefined)).toBe(false);
+    expect(isPersonalPathTitle(`${PERSONAL_PATH_TITLE}ים`)).toBe(false);
   });
 });
