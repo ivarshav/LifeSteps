@@ -28,6 +28,12 @@ export function Header() {
           </a>
           <a
             className="rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gray-600)] hover:bg-[var(--gray-100)]"
+            href="/personal-path/"
+          >
+            מסלול אישי
+          </a>
+          <a
+            className="rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gray-600)] hover:bg-[var(--gray-100)]"
             href="/#categories"
           >
             קטגוריות
