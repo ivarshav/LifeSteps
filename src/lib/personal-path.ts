@@ -1,4 +1,12 @@
+import { normalize } from "./hebrew";
+
 export type PathGuide = { id: string; title: string; nid: number };
+
+export function normalizePathSearch(value: string) {
+  return normalize(value)
+    .toLocaleLowerCase("he")
+    .replace(/גירושימ/g, "גירושינ");
+}
 
 export const childAgeBands = [
   { id: "preschool", label: "מעון או גן" },
@@ -112,20 +120,28 @@ export const lifeStages: readonly Stage[] = [
     direct: [
       {
         guideId: "register-child-school",
-        childAges: ["preschool", "primary"],
-        reason: "מידע על רישום למעון, לגן ולבית ספר, לפי הגיל והמסגרת.",
+        childAges: ["preschool"],
+        onlyWithChildAge: true,
+        reason: "לקראת רישום למעון או לגן: מה להכין ואיך בודקים שיבוץ וסבסוד.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "register-child-school",
+        childAges: ["primary"],
+        reason:
+          "אם מתקרבים לרישום לכיתה א׳, המדריך מסביר מה להכין ואיך בודקים שיבוץ. הוא לא מיועד למעבר בין כיתות ביסודי.",
       },
       {
         guideId: "child-savings-benefits",
         childAges: ["teen"],
         onlyWithChildAge: true,
         reason:
-          "לקראת גיל 18, אפשר לבדוק מה קורה לחיסכון ומתי ניתן למשוך אותו.",
+          "אם גיל 18 מתקרב, אפשר לבדוק מה קורה לחיסכון לכל ילד ומתי אפשר למשוך אותו.",
       },
-    ],
-    adjacent: [
       {
         guideId: "child-savings-benefits",
+        childAges: ["preschool", "primary"],
         reason:
           "אפשר לבדוק את תוכנית חיסכון לכל ילד ואת המענקים הרלוונטיים למשפחה.",
       },
@@ -355,7 +371,11 @@ export const lifeStages: readonly Stage[] = [
     label: "לקראת פרידה או גירושין",
     sensitive: true,
     direct: [
-      { guideId: "divorce", reason: "מופיע רק כי בחרת במפורש באפשרות הזאת." },
+      {
+        guideId: "divorce",
+        reason:
+          "לקראת פרידה או גירושין: איסוף מסמכים, יישוב סכסוך, הסכם והסדרים הנוגעים לילדים.",
+      },
     ],
     adjacent: [
       {
@@ -447,7 +467,7 @@ const sensitiveGuideIds = new Set([
 export type PathItem = {
   guide: PathGuide;
   group: "direct" | "adjacent";
-  reason: string;
+  reasons: readonly string[];
 };
 
 type PathAnswers = {
@@ -463,14 +483,23 @@ export function buildPersonalPath(
   const catalog = new Map(guides.map((guide) => [guide.id, guide]));
   const stages = lifeStages.filter(({ id }) => answers.stages.includes(id));
   const items = new Map<string, PathItem>();
-  const unmatched: Stage[] = [];
+  const matched = new Set<string>();
+  const add = (guide: PathGuide, group: PathItem["group"], reason: string) => {
+    const previous = items.get(guide.id);
+    if (!previous) items.set(guide.id, { guide, group, reasons: [reason] });
+    else if (!previous.reasons.includes(reason)) {
+      items.set(guide.id, {
+        ...previous,
+        reasons: [...previous.reasons, reason],
+      });
+    }
+  };
   const ages = answers.childAges ?? [];
   const ageMatches = (match: Match) =>
     ages.length === 0
       ? !match.onlyWithChildAge
       : !match.childAges || match.childAges.some((age) => ages.includes(age));
   for (const stage of stages) {
-    let hasDirect = false;
     for (const match of stage.direct) {
       if (!ageMatches(match)) continue;
       const { guideId, reason } = match;
@@ -482,11 +511,9 @@ export function buildPersonalPath(
           !(stage.id === "birth" && guideId === "childbirth"))
       )
         continue;
-      hasDirect = true;
-      if (!items.has(guideId))
-        items.set(guideId, { guide, group: "direct", reason });
+      matched.add(stage.id);
+      add(guide, "direct", reason);
     }
-    if (!hasDirect) unmatched.push(stage);
   }
   const relevantRefinements = new Set<RefinementId>();
   for (const stage of stages) {
@@ -498,19 +525,21 @@ export function buildPersonalPath(
         !guide ||
         (sensitiveGuideIds.has(guideId) &&
           !stage.sensitive &&
-          !explicitSensitiveMatch) ||
-        items.get(guideId)?.group === "direct"
+          !explicitSensitiveMatch)
       )
         continue;
-      if (unless) relevantRefinements.add(unless);
-      if (items.has(guideId) || (unless && answers.excluded.includes(unless)))
-        continue;
-      items.set(guideId, { guide, group: "adjacent", reason });
+      if (unless) {
+        if (items.get(guideId)?.group !== "direct")
+          relevantRefinements.add(unless);
+        if (answers.excluded.includes(unless)) continue;
+      }
+      matched.add(stage.id);
+      add(guide, "adjacent", reason);
     }
   }
   return {
     items: [...items.values()],
-    unmatched,
+    unmatched: stages.filter(({ id }) => !matched.has(id)),
     refinements: [...relevantRefinements].map((id) => ({
       id,
       label: refinements[id],
