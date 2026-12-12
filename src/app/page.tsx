@@ -66,13 +66,16 @@ export default function HomePage() {
             </div>
           </div>
           {popular[0] ? (
-            <Card className="hidden p-5 shadow-[var(--shadow-lg)] sm:block">
+            <Card
+              aria-hidden="true"
+              className="hidden p-5 shadow-[var(--shadow-lg)] sm:block"
+            >
               <p className="mb-2 text-sm text-[var(--gray-600)]">
                 דוגמה לרשימת משימות
               </p>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <strong>{popular[0].title}</strong>
-                <Pill>{countTasks(popular[0])} משימות בסך הכול</Pill>
+                <Pill>{countTasks(popular[0])} משימות</Pill>
               </div>
               {popular[0].sections
                 .flatMap((section) => section.tasks)
@@ -101,14 +104,33 @@ export default function HomePage() {
                     </span>
                   </div>
                 ))}
-              <a
-                className="mt-3 inline-block text-sm font-semibold"
-                href={`/steps/${popular[0].id}/`}
-              >
-                פתיחת המדריך: {popular[0].title}
-              </a>
             </Card>
           ) : null}
+        </Container>
+      </section>
+
+      <section className="py-10">
+        <Container>
+          <div className="mb-5">
+            <h2 className="text-2xl font-semibold text-[var(--gray-900)]">
+              מה רלוונטי עבורך?
+            </h2>
+            <p className="mt-1 text-[var(--gray-500)]">
+              בהמשך נוכל להתאים את הסדר אליך. בינתיים כל התוכן פתוח וזמין.
+            </p>
+          </div>
+          <Card className="flex flex-wrap items-center gap-5 border-[var(--brand-100)] bg-[linear-gradient(100deg,var(--brand-50),var(--accent-50))] p-6">
+            <div className="min-w-60 flex-1">
+              <h3 className="text-lg font-semibold text-[var(--gray-900)]">
+                עוד לא סיפרת לנו כלום 🙂
+              </h3>
+              <p className="mt-1.5 max-w-[58ch] text-sm text-[var(--gray-600)]">
+                התאמה אישית תגיע בגרסה הבאה. היא תהיה אופציונלית, בלי חשבון,
+                ותמיד תשאיר את כל הצעדים גלויים.
+              </p>
+            </div>
+            <Pill>בקרוב: מסלול אישי</Pill>
+          </Card>
         </Container>
       </section>
 
