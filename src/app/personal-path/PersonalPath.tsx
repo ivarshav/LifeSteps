@@ -5,13 +5,27 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   buildPersonalPath,
+  isPersonalPathTitle,
   lifeStages,
+  nextPersonalPathTitle,
   type PathGuide,
   type RefinementId,
 } from "@/lib/personal-path";
-import { saveList } from "@/lib/saved-lists";
+import {
+  getSavedLists,
+  removeSavedList,
+  saveList,
+  updateSavedList,
+  type SavedList,
+} from "@/lib/saved-lists";
+import type { ShareSelection } from "@/lib/share";
+
+function isPersonalPath(list: SavedList) {
+  return list.kind === "personal-path" || isPersonalPathTitle(list.selection.t);
+}
 
 const groups = [
   ["direct", "מדריכים לשלב שבחרת"],
@@ -54,7 +68,14 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
   const [excluded, setExcluded] = useState<RefinementId[]>([]);
   const [picked, setPicked] = useState<number[]>([]);
   const [query, setQuery] = useState("");
-  const [saveStatus, setSaveStatus] = useState<"saved" | "error" | null>(null);
+  const [saveStatus, setSaveStatus] = useState<
+    "saved" | "updated" | "error" | null
+  >(null);
+  const [savedPaths, setSavedPaths] = useState<SavedList[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [pathsError, setPathsError] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<SavedList | null>(null);
+  const savedHeading = useRef<HTMLHeadingElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const path = buildPersonalPath(guides, { stages, excluded });
@@ -81,7 +102,19 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
 
   useEffect(() => {
     if (moved.current) heading.current?.focus();
-  }, [step]);
+    moved.current = false;
+  }, [step, editingId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSavedPaths(getSavedLists().filter(isPersonalPath));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function refreshPaths() {
+    setSavedPaths(getSavedLists().filter(isPersonalPath));
+  }
 
   function move(next: typeof step) {
     moved.current = true;
@@ -118,12 +151,56 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
       ...path.items.map(({ guide }) => guide.nid),
       ...manualPicks.map(({ nid }) => nid),
     ];
-    const saved = saveList({
+    const lists = getSavedLists();
+    const editing = lists.find((list) => list.id === editingId);
+    const existingSteps = new Map(editing?.selection.s);
+    const selection: ShareSelection = {
+      ...editing?.selection,
       v: 1,
-      t: "המסלול האישי שלי",
-      s: ordered.filter((nid) => picked.includes(nid)).map((nid) => [nid, []]),
-    });
-    setSaveStatus(saved ? "saved" : "error");
+      t: nextPersonalPathTitle(
+        lists.map((list) => list.selection.t),
+        editing?.selection.t,
+      ),
+      s: ordered
+        .filter((nid) => picked.includes(nid))
+        .map((nid) => [nid, existingSteps.get(nid) ?? []]),
+    };
+    const saved = editingId
+      ? updateSavedList(editingId, selection)
+      : saveList(selection, "personal-path");
+    setSaveStatus(saved ? (editingId ? "updated" : "saved") : "error");
+    if (saved) refreshPaths();
+  }
+
+  function editPath(list: SavedList) {
+    const known = new Set(guides.map((guide) => guide.nid));
+    setStages([]);
+    setExcluded([]);
+    setQuery("");
+    setPicked(
+      list.selection.s.map(([nid]) => nid).filter((nid) => known.has(nid)),
+    );
+    setEditingId(list.id);
+    setSaveStatus(null);
+    move("results");
+  }
+
+  function deletePath(id: string) {
+    if (!removeSavedList(id)) {
+      setPathsError(
+        "לא הצלחנו למחוק את המסלול. כדאי לבדוק שאחסון הדפדפן זמין ולנסות שוב.",
+      );
+      return;
+    }
+    setPathsError("");
+    if (editingId === id) {
+      setEditingId(null);
+      move("events");
+    }
+    refreshPaths();
+    requestAnimationFrame(() =>
+      (savedHeading.current ?? heading.current)?.focus(),
+    );
   }
 
   function changeStage(id: string) {
@@ -140,7 +217,12 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
   function reset() {
     setStages([]);
     setExcluded([]);
-    move("events");
+    setEditingId(null);
+    setPicked([]);
+    setQuery("");
+    setSaveStatus(null);
+    if (step === "events") heading.current?.focus();
+    else move("events");
   }
 
   function renderStages(sensitive: boolean) {
@@ -163,6 +245,71 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
         שאלון.
       </noscript>
       <Card className="p-4 sm:p-7">
+        {savedPaths.length > 0 && (
+          <section aria-labelledby="saved-paths" className="mb-6">
+            <h2
+              id="saved-paths"
+              ref={savedHeading}
+              tabIndex={-1}
+              className="text-xl font-bold text-[var(--gray-900)]"
+            >
+              המסלולים האישיים ששמרת
+            </h2>
+            <p className="mt-1 text-sm text-[var(--gray-600)]">
+              נשמרו רק בדפדפן הזה.
+            </p>
+            {pathsError && (
+              <p role="alert" className="mt-2 text-sm text-[var(--danger-500)]">
+                {pathsError}
+              </p>
+            )}
+            <ul className="mt-3 grid gap-2">
+              {savedPaths.map((list) => (
+                <li
+                  key={list.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--gray-200)] bg-[var(--bg)] px-4 py-3"
+                >
+                  <div>
+                    <Link
+                      prefetch={false}
+                      href={`/s#${list.payload}`}
+                      className="font-semibold underline"
+                    >
+                      {list.selection.t}
+                    </Link>
+                    <p className="mt-1 text-sm text-[var(--gray-600)]">
+                      {list.selection.s.length} מדריכים · נשמר{" "}
+                      {new Intl.DateTimeFormat("he-IL", {
+                        dateStyle: "medium",
+                      }).format(new Date(list.savedAt))}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => editPath(list)}
+                      aria-label={`עריכת ${list.selection.t}`}
+                    >
+                      עריכה
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setPendingDelete(list)}
+                      aria-label={`מחיקת ${list.selection.t}`}
+                    >
+                      מחיקה
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <Button className="mt-3 min-h-11" onClick={reset}>
+              יצירת מסלול נוסף
+            </Button>
+          </section>
+        )}
         <h2
           className="scroll-mt-[calc(var(--hdr-h)+1rem)] text-xl font-bold text-[var(--gray-900)]"
           ref={heading}
@@ -172,7 +319,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
             {
               events: "מה קורה בחיים שלך עכשיו או בקרוב?",
               refine: "מה לא צריך להציע לך?",
-              results: "המסלול שלך",
+              results: editingId ? "עריכת המסלול" : "המסלול שלך",
             }[step]
           }
         </h2>
@@ -222,9 +369,14 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
         )}
         {step === "results" && (
           <>
-            {stages.length === 0 && (
+            {stages.length === 0 && !editingId && (
               <p className="mt-2">
                 לא נבחר שלב חיים. אפשר לחפש מדריכים ולהרכיב רשימה בעצמך.
+              </p>
+            )}
+            {editingId && (
+              <p className="mt-2">
+                עריכת המסלול ששמרת: אפשר להוסיף או להסיר מדריכים ואז לשמור.
               </p>
             )}
             {path.items.length > 0 && (
@@ -233,11 +385,20 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 של זכאות. אפשר לבחור מה ייכנס לרשימה שלך.
               </p>
             )}
-            {path.unmatched.length > 0 && (
+            {path.unmatched.length > 0 && manualPicks.length === 0 && (
               <div className="mt-3 rounded-lg border border-[var(--gray-200)] bg-[var(--bg)] px-3 py-2 text-sm">
-                אין כרגע מדריך ישיר למסלול עבור:{" "}
-                {path.unmatched.map(({ label }) => label).join(", ")}. אפשר
-                לבחור מדריכים בחיפוש למטה במקום לקבל הצעות לא קשורות.
+                {path.unmatched.some(({ id }) => id === "other")
+                  ? "אין כרגע מדריך ישיר לשלב הזה. אפשר לחפש מדריכים ולהוסיף את מה שמתאים לך."
+                  : `אין כרגע מדריך ישיר עבור: ${path.unmatched.map(({ label }) => label).join(", ")}. אפשר לבחור מדריכים בחיפוש למטה במקום לקבל הצעות לא קשורות.`}
+              </div>
+            )}
+            {path.unmatched.length > 0 && manualPicks.length > 0 && (
+              <div
+                aria-live="polite"
+                className="mt-3 rounded-lg border border-[var(--accent-500)] bg-[var(--accent-50)] px-3 py-2 text-sm"
+              >
+                המדריכים שבחרת בחיפוש ייכנסו למסלול האישי שלך. אפשר להוסיף או
+                להסיר אותם למטה.
               </div>
             )}
             {groups.map(([group, label]) => {
@@ -333,7 +494,9 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 ))}
               {manualPicks.length > 0 && (
                 <ul
-                  aria-label="מדריכים שבחרת בחיפוש"
+                  aria-label={
+                    editingId ? "מדריכים במסלול" : "מדריכים שבחרת בחיפוש"
+                  }
                   className="mt-3 grid gap-1"
                 >
                   {manualPicks.map((guide) => (
@@ -362,12 +525,16 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
                   onClick={createList}
-                  disabled={picked.length === 0 || saveStatus === "saved"}
+                  disabled={
+                    picked.length === 0 ||
+                    saveStatus === "saved" ||
+                    saveStatus === "updated"
+                  }
                   className="min-h-11"
                 >
-                  יצירת מסלול אישי
+                  {editingId ? "שמירת המסלול" : "יצירת מסלול אישי"}
                 </Button>
-                {saveStatus === "saved" && (
+                {(saveStatus === "saved" || saveStatus === "updated") && (
                   <Button asChild variant="secondary" className="min-h-11">
                     <Link prefetch={false} href="/saved/">
                       לרשימות ששמרתי
@@ -380,7 +547,15 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                   role="status"
                   className="mt-2 text-sm font-semibold text-[var(--accent-700)]"
                 >
-                  המסלול נשמר ברשימות שלך.
+                  המסלול נשמר ברשימות שלך ומופיע למעלה תחת המסלולים ששמרת.
+                </p>
+              )}
+              {saveStatus === "updated" && (
+                <p
+                  role="status"
+                  className="mt-2 text-sm font-semibold text-[var(--accent-700)]"
+                >
+                  המסלול עודכן.
                 </p>
               )}
               {saveStatus === "error" && (
@@ -438,20 +613,38 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
           )}
           {step === "results" && (
             <>
-              <Button
-                className="min-h-11"
-                variant="secondary"
-                onClick={() => move("events")}
-              >
-                עריכת תשובות
-              </Button>
+              {!editingId && (
+                <Button
+                  className="min-h-11"
+                  variant="secondary"
+                  onClick={() => move("events")}
+                >
+                  עריכת תשובות
+                </Button>
+              )}
               <Button className="min-h-11" variant="ghost" onClick={reset}>
-                ניקוי תשובות והתחלה מחדש
+                {editingId
+                  ? saveStatus === "updated"
+                    ? "סיום עריכה"
+                    : "ביטול עריכה"
+                  : "ניקוי תשובות והתחלה מחדש"}
               </Button>
             </>
           )}
         </div>
       </Card>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) deletePath(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+        title="למחוק את המסלול?"
+        description="המסלול יוסר גם מהרשימות ששמרת בדפדפן הזה."
+        confirmLabel="מחיקת מסלול"
+        destructive
+      />
       <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <Link prefetch={false} href="/search/" className="underline">
           חיפוש בכל המדריכים
