@@ -13,6 +13,7 @@ import {
   isPersonalPathTitle,
   lifeStages,
   nextPersonalPathTitle,
+  normalizePathSearch,
   type PathGuide,
   type RefinementId,
 } from "@/lib/personal-path";
@@ -67,6 +68,33 @@ function Choice({
 type CatalogGuide = PathGuide & { categoryId: string };
 type CatalogCategory = { id: string; title: string };
 
+type Draft = {
+  step: "events" | "refine" | "results";
+  stages: string[];
+  excluded: RefinementId[];
+  choices: Record<number, boolean>;
+  query: string;
+  category: string | null;
+  childAges: ChildAgeBand[];
+  pathName: string;
+  editingId: string | null;
+};
+
+// Keep this tab's draft through client-side navigation, not document reloads.
+// Only createList writes an explicitly saved list to browser storage.
+let tabDraft: Draft | undefined;
+const emptyDraft: Draft = {
+  step: "events",
+  stages: [],
+  excluded: [],
+  choices: {},
+  query: "",
+  category: null,
+  childAges: [],
+  pathName: "",
+  editingId: null,
+};
+
 export function PersonalPath({
   guides,
   categories,
@@ -74,19 +102,25 @@ export function PersonalPath({
   guides: readonly CatalogGuide[];
   categories: readonly CatalogCategory[];
 }) {
-  const [step, setStep] = useState<"events" | "refine" | "results">("events");
-  const [stages, setStages] = useState<string[]>([]);
-  const [excluded, setExcluded] = useState<RefinementId[]>([]);
-  const [picked, setPicked] = useState<number[]>([]);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<string | null>(null);
-  const [childAges, setChildAges] = useState<ChildAgeBand[]>([]);
-  const [pathName, setPathName] = useState("");
+  const [draft, setDraft] = useState(() => tabDraft ?? emptyDraft);
+  const {
+    step,
+    stages,
+    excluded,
+    choices,
+    query,
+    category,
+    childAges,
+    pathName,
+    editingId,
+  } = draft;
+  function updateDraft(patch: Partial<Draft>) {
+    setDraft((previous) => ({ ...previous, ...patch }));
+  }
   const [saveStatus, setSaveStatus] = useState<
     "saved" | "updated" | "error" | null
   >(null);
   const [savedPaths, setSavedPaths] = useState<SavedList[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [pathsError, setPathsError] = useState("");
   const [pendingDelete, setPendingDelete] = useState<SavedList | null>(null);
   const savedHeading = useRef<HTMLHeadingElement>(null);
@@ -95,11 +129,15 @@ export function PersonalPath({
   const path = buildPersonalPath(guides, { stages, excluded, childAges });
 
   const suggested = new Set(path.items.map(({ guide }) => guide.nid));
-  const words = query
-    .trim()
-    .toLocaleLowerCase("he")
-    .split(/\s+/)
-    .filter(Boolean);
+  const defaults = new Set(
+    path.items.flatMap(({ guide, group }) =>
+      group === "direct" ? [guide.nid] : [],
+    ),
+  );
+  const picked = guides
+    .filter(({ nid }) => choices[nid] ?? defaults.has(nid))
+    .map(({ nid }) => nid);
+  const words = normalizePathSearch(query).trim().split(/\s+/).filter(Boolean);
   const otherSelected = stages.includes("other");
   const manualCatalog = guides.filter((guide) => !suggested.has(guide.nid));
   const browseCategories = categories.filter(({ id }) =>
@@ -111,7 +149,7 @@ export function PersonalPath({
           (guide) =>
             (!category || guide.categoryId === category) &&
             words.every((word) =>
-              guide.title.toLocaleLowerCase("he").includes(word),
+              normalizePathSearch(guide.title).includes(word),
             ),
         )
       : [];
@@ -119,6 +157,10 @@ export function PersonalPath({
     const guide = guides.find((item) => item.nid === nid);
     return guide && !suggested.has(nid) ? [guide] : [];
   });
+
+  useEffect(() => {
+    tabDraft = draft;
+  }, [draft]);
 
   useEffect(() => {
     if (moved.current) heading.current?.focus();
@@ -136,36 +178,28 @@ export function PersonalPath({
     setSavedPaths(getSavedLists().filter(isPersonalPath));
   }
 
-  function move(next: typeof step) {
+  function move(next: Draft["step"], patch: Partial<Draft> = {}) {
     moved.current = true;
-    setStep(next);
+    updateDraft({ ...patch, step: next });
   }
 
   function showResults(resetAnswers: "all" | "exclusions" | null = null) {
-    const results =
-      resetAnswers === "all"
-        ? []
-        : resetAnswers === "exclusions"
-          ? buildPersonalPath(guides, { stages, excluded: [], childAges }).items
-          : path.items;
-    if (resetAnswers === "all") {
-      setStages([]);
-      setChildAges([]);
-    }
-    if (resetAnswers) setExcluded([]);
-    setPicked(
-      results
-        .filter(({ group }) => group === "direct")
-        .map(({ guide }) => guide.nid),
-    );
-    setQuery("");
-    setCategory(null);
+    const patch: Partial<Draft> = { query: "", category: null };
+    if (resetAnswers === "all")
+      Object.assign(patch, { stages: [], childAges: [] });
+    if (resetAnswers) patch.excluded = [];
     setSaveStatus(null);
-    move("results");
+    move("results", patch);
   }
 
   function pick(nid: number) {
-    setPicked((previous) => toggle(previous, nid));
+    setDraft((previous) => ({
+      ...previous,
+      choices: {
+        ...previous.choices,
+        [nid]: !(previous.choices[nid] ?? defaults.has(nid)),
+      },
+    }));
     setSaveStatus(null);
   }
 
@@ -206,19 +240,13 @@ export function PersonalPath({
   }
 
   function editPath(list: SavedList) {
-    setPathName(list.selection.t ?? "");
-    setChildAges([]);
-    const known = new Set(guides.map((guide) => guide.nid));
-    setStages([]);
-    setExcluded([]);
-    setQuery("");
-    setCategory(null);
-    setPicked(
-      list.selection.s.map(([nid]) => nid).filter((nid) => known.has(nid)),
-    );
-    setEditingId(list.id);
     setSaveStatus(null);
-    move("results");
+    move("results", {
+      ...emptyDraft,
+      pathName: list.selection.t ?? "",
+      choices: Object.fromEntries(list.selection.s.map(([nid]) => [nid, true])),
+      editingId: list.id,
+    });
   }
 
   function deletePath(id: string) {
@@ -238,28 +266,17 @@ export function PersonalPath({
 
   function changeStage(id: string) {
     const next = toggle(stages, id);
-    if (id === "children" && !next.includes(id)) setChildAges([]);
-    const relevant = new Set(
-      buildPersonalPath(guides, { stages: next, excluded: [] }).refinements.map(
-        (item) => item.id,
-      ),
-    );
-    setStages(next);
-    setExcluded((previous) => previous.filter((id) => relevant.has(id)));
+    updateDraft({
+      stages: next,
+      childAges: id === "children" && !next.includes(id) ? [] : childAges,
+    });
   }
 
   function reset() {
-    setPathName("");
-    setChildAges([]);
-    setStages([]);
-    setExcluded([]);
-    setEditingId(null);
-    setPicked([]);
-    setQuery("");
-    setCategory(null);
     setSaveStatus(null);
+    setDraft(emptyDraft);
     if (step === "events") heading.current?.focus();
-    else move("events");
+    else moved.current = true;
   }
 
   function renderStages(group: "ordinary" | "context" | "sensitive") {
@@ -415,7 +432,7 @@ export function PersonalPath({
                       label={label}
                       checked={childAges.includes(id)}
                       onChange={() =>
-                        setChildAges((current) => toggle(current, id))
+                        updateDraft({ childAges: toggle(childAges, id) })
                       }
                     />
                   ))}
@@ -451,7 +468,9 @@ export function PersonalPath({
                   key={id}
                   label={label}
                   checked={excluded.includes(id)}
-                  onChange={() => setExcluded(toggle(excluded, id))}
+                  onChange={() =>
+                    updateDraft({ excluded: toggle(excluded, id) })
+                  }
                 />
               ))}
             </div>
@@ -507,7 +526,7 @@ export function PersonalPath({
                     {label}
                   </h3>
                   <ul className="mt-2 grid gap-2">
-                    {entries.map(({ guide, reason }) => (
+                    {entries.map(({ guide, reasons }) => (
                       <li
                         key={guide.id}
                         className="rounded-lg border border-[var(--gray-200)] bg-[var(--bg)] px-4 py-3"
@@ -519,9 +538,14 @@ export function PersonalPath({
                         >
                           {guide.title}
                         </Link>
-                        <p className="mt-1 text-sm text-[var(--gray-700)]">
-                          {reason}
-                        </p>
+                        {reasons.map((reason) => (
+                          <p
+                            key={reason}
+                            className="mt-1 text-sm text-[var(--gray-700)]"
+                          >
+                            {reason}
+                          </p>
+                        ))}
                         <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
                           <input
                             type="checkbox"
@@ -564,8 +588,10 @@ export function PersonalPath({
                         variant={category === id ? "primary" : "secondary"}
                         aria-pressed={category === id}
                         onClick={() => {
-                          setCategory(category === id ? null : id);
-                          setQuery("");
+                          updateDraft({
+                            category: category === id ? null : id,
+                            query: "",
+                          });
                         }}
                       >
                         {title}
@@ -585,8 +611,10 @@ export function PersonalPath({
                 type="search"
                 value={query}
                 onChange={(event) => {
-                  setQuery(event.currentTarget.value);
-                  setCategory(null);
+                  updateDraft({
+                    query: event.currentTarget.value,
+                    category: null,
+                  });
                 }}
                 className="mt-1 min-h-11 w-full rounded-lg border border-[var(--gray-300)] bg-[var(--surface)] px-3"
               />
@@ -651,7 +679,7 @@ export function PersonalPath({
                 value={pathName}
                 aria-describedby="personal-path-name-hint"
                 onChange={(event) => {
-                  setPathName(event.currentTarget.value);
+                  updateDraft({ pathName: event.currentTarget.value });
                   setSaveStatus(null);
                 }}
                 className="mt-1 min-h-11 w-full rounded-lg border border-[var(--gray-300)] bg-[var(--surface)] px-3"
