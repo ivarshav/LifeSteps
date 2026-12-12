@@ -141,7 +141,10 @@ test("labels unmatched events and requires explicit choice for sensitive events"
   await page.getByText(/מצבי חיים אישיים נוספים/).click();
   await page.getByRole("checkbox", { name: /לקראת פרידה/ }).check();
   await page.getByRole("button", { name: showPath }).click();
-  await expect(page.getByText(/אין כרגע מדריך ישיר/)).toBeVisible();
+  await expect(
+    page.getByText(/אפשר לעיין בקטגוריות או לחפש מדריכים/),
+  ).toBeVisible();
+  await expect(page.getByText(/אין כרגע מדריך ישיר/)).toHaveCount(0);
   await expect(page.locator('a[href="/steps/divorce/"]')).toBeVisible();
   for (const name of ["צוואה", "ייפוי כוח מתמשך", "שינוי שם"]) {
     const option = page.getByRole("checkbox", {
@@ -252,23 +255,93 @@ test("an unmatched choice offers manual guide selection, not invented matches", 
   await page.goto("/personal-path/");
   await page.getByRole("checkbox", { name: /שלב אחר/ }).check();
   await page.getByRole("button", { name: showPath }).click();
-  await expect(page.getByText(/אין כרגע מדריך ישיר/)).toBeVisible();
+  await expect(
+    page.getByText(/אפשר לעיין בקטגוריות או לחפש מדריכים/),
+  ).toBeVisible();
+  await expect(page.getByText(/אין כרגע מדריך ישיר/)).toHaveCount(0);
   await expect(page.getByRole("region", { name: adjacent })).toHaveCount(0);
   const create = page.getByRole("button", { name: "יצירת מסלול אישי" });
   await expect(create).toBeDisabled();
   const search = page.getByRole("searchbox", { name: "חיפוש מדריך להוספה" });
+  const browse = page.getByRole("button", {
+    name: "מסמכים ונסיעות",
+    exact: true,
+  });
+  await browse.click();
+  await expect(browse).toHaveAttribute("aria-pressed", "true");
+  const passport = page.getByRole("checkbox", {
+    name: /לכלול ברשימה: הוצאת דרכון/,
+  });
+  await expect(passport).not.toBeChecked();
+  await passport.check();
+  await expect(
+    page.getByText(/המדריכים שבחרת ייכנסו למסלול האישי שלך/),
+  ).toBeVisible();
   await search.fill("רילוקיישן");
   await page.getByRole("checkbox", { name: "לכלול ברשימה: רילוקיישן" }).check();
   await expect(page.getByText(/אין כרגע מדריך ישיר/)).toBeHidden();
   await expect(
-    page.getByText(/המדריכים שבחרת בחיפוש ייכנסו למסלול האישי שלך/),
+    page.getByText(/המדריכים שבחרת ייכנסו למסלול האישי שלך/),
   ).toBeVisible();
   await search.clear();
-  await expect(
-    page.getByRole("list", { name: "מדריכים שבחרת בחיפוש" }),
-  ).toContainText("רילוקיישן");
+  await expect(page.getByRole("list", { name: "מדריכים שבחרת" })).toContainText(
+    "רילוקיישן",
+  );
   await create.click();
   await expect(page.getByRole("status")).toContainText("המסלול נשמר");
+});
+
+test("names a personal path, renames it without duplication, and persists both across reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/personal-path/");
+  await page.getByRole("checkbox", { name: "לקראת רילוקיישן" }).check();
+  await page.getByRole("button", { name: showPath }).click();
+  const name = page.getByRole("textbox", { name: "שם המסלול (לא חובה)" });
+  await name.fill("  מעבר ללונדון  ");
+  await page.getByRole("button", { name: "יצירת מסלול אישי" }).click();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "מעבר ללונדון" })).toBeVisible();
+  await page.getByRole("button", { name: "עריכת מעבר ללונדון" }).click();
+  await expect(name).toHaveValue("מעבר ללונדון");
+  await name.fill("המעבר שלי");
+  await page.getByRole("button", { name: "שמירת המסלול" }).click();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "המעבר שלי" })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "מעבר ללונדון" })).toHaveCount(0);
+});
+
+test("child age options are optional, conditional and change the suggestions without persisting answers", async ({
+  page,
+}) => {
+  await page.goto("/personal-path/");
+  const children = page.getByRole("checkbox", { name: "יש לי ילדים" });
+  const ages = page.getByRole("group", { name: /אילו קבוצות גיל רלוונטיות/ });
+  await expect(ages).toHaveCount(0);
+  await children.check();
+  await expect(ages).toBeVisible();
+  await ages.getByRole("checkbox", { name: "מעון או גן" }).check();
+  await children.uncheck();
+  await children.check();
+  await expect(
+    ages.getByRole("checkbox", { name: "מעון או גן" }),
+  ).not.toBeChecked();
+  await ages.getByRole("checkbox", { name: "נוער" }).check();
+  await page.getByRole("button", { name: showPath }).click();
+  await expect(
+    page.locator('a[href="/steps/register-child-school/"]'),
+  ).toHaveCount(0);
+  await expect(page.locator('a[href="/steps/bar-bat-mitzvah/"]')).toBeVisible();
+  await page.getByRole("button", { name: "עריכת תשובות" }).click();
+  await ages.getByRole("checkbox", { name: "יסודי" }).check();
+  await page.getByRole("button", { name: showPath }).click();
+  await expect(
+    page.locator('a[href="/steps/register-child-school/"]'),
+  ).toBeVisible();
+  await expect(page.locator('a[href="/steps/bar-bat-mitzvah/"]')).toBeVisible();
+  await page.reload();
+  await expect(ages).toHaveCount(0);
 });
 
 test("shows saved personal paths with edit, delete and create-another", async ({
