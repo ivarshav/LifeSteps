@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- Keep static-export navigation as full-page links. */
+
 "use client";
 
 import type { FuseResult } from "fuse.js";
@@ -47,7 +49,7 @@ export function SearchResults({
           לא מצאנו תוצאה מתאימה
         </h2>
         <p className="mt-1 text-sm text-[var(--gray-500)]">
-          נסו ניסוח קצר יותר או עברו לעיון בקטגוריות.
+          נסו ניסוח קצר יותר או <a href="/#categories">עיינו בקטגוריות</a>.
         </p>
       </div>
     );
@@ -71,7 +73,7 @@ export function SearchResults({
           >
             <a
               className="flex items-start gap-3 text-inherit no-underline hover:no-underline"
-              href={`/steps/${item.id}`}
+              href={`/steps/${item.id}/`}
             >
               <span aria-hidden className="text-2xl">
                 {item.emoji}
@@ -89,7 +91,7 @@ export function SearchResults({
               <ul className="border-block-start mt-3 space-y-1 border-[var(--gray-100)] ps-8 pt-3 text-sm">
                 {taskHits.slice(0, 5).map((task) => (
                   <li key={task.id}>
-                    <a href={`/steps/${item.id}`}>
+                    <a href={`/steps/${item.id}/#task-${task.id}`}>
                       <Highlighted query={query} text={task.title} />
                     </a>
                   </li>
