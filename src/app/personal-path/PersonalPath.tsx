@@ -231,9 +231,13 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
     else move("events");
   }
 
-  function renderStages(sensitive: boolean) {
+  function renderStages(group: "ordinary" | "context" | "sensitive") {
     return lifeStages
-      .filter((event) => Boolean(event.sensitive) === sensitive)
+      .filter(
+        ({ context, sensitive }) =>
+          (context ? "context" : sensitive ? "sensitive" : "ordinary") ===
+          group,
+      )
       .map(({ id, label }) => (
         <Choice
           key={id}
@@ -353,14 +357,23 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 אפשר לבחור כמה שלבים, או לדלג.
               </legend>
               <div className="grid gap-2 sm:grid-cols-2">
-                {renderStages(false)}
+                {renderStages("ordinary")}
+              </div>
+            </fieldset>
+            <fieldset className="mt-4">
+              <legend className="mb-2 text-sm font-semibold text-[var(--gray-700)]">
+                מה עוד רלוונטי למשפחה שלך? (לא חובה)
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {renderStages("context")}
               </div>
             </fieldset>
             <details
               className="mt-3"
               open={
                 lifeStages.some(
-                  ({ id, sensitive }) => sensitive && stages.includes(id),
+                  ({ id, sensitive, context }) =>
+                    sensitive && !context && stages.includes(id),
                 ) || undefined
               }
             >
@@ -368,7 +381,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 מצבי חיים אישיים נוספים (לא חובה)
               </summary>
               <div className="mt-1 grid gap-2 sm:grid-cols-2">
-                {renderStages(true)}
+                {renderStages("sensitive")}
               </div>
             </details>
           </>
