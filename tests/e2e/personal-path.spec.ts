@@ -178,6 +178,26 @@ test("bereavement shows practical steps first and future planning as optional", 
   }
 });
 
+test("optional family context and relocation add their actual catalog guides", async ({
+  page,
+}) => {
+  await page.goto("/personal-path/");
+  const family = page.getByRole("group", { name: /מה עוד רלוונטי למשפחה שלך/ });
+  await family.getByRole("checkbox", { name: "יש לי ילדים" }).check();
+  await family.getByRole("checkbox", { name: /הורה מבוגר/ }).check();
+  await page.getByRole("checkbox", { name: "לקראת רילוקיישן" }).check();
+  await page.getByRole("button", { name: showPath }).click();
+  for (const id of [
+    "register-child-school",
+    "elder-care",
+    "relocation",
+    "passport",
+  ]) {
+    await expect(page.locator(`a[href="/steps/${id}/"]`)).toBeVisible();
+  }
+  await expect(page.locator('a[href="/steps/divorce/"]')).toHaveCount(0);
+});
+
 test("builds and reopens a personal list with chosen career guides only", async ({
   page,
 }) => {
