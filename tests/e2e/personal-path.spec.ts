@@ -277,6 +277,15 @@ test("an unmatched choice offers manual guide selection, not invented matches", 
   await expect(
     page.getByText(/המדריכים שבחרת ייכנסו למסלול האישי שלך/),
   ).toBeVisible();
+  for (const spelling of ["גירושים", "גירושין"]) {
+    await search.fill(spelling);
+    await expect(
+      page.getByRole("checkbox", {
+        name: "לכלול ברשימה: גירושין",
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
   await search.fill("רילוקיישן");
   await page.getByRole("checkbox", { name: "לכלול ברשימה: רילוקיישן" }).check();
   await expect(page.getByText(/אין כרגע מדריך ישיר/)).toBeHidden();
@@ -333,6 +342,11 @@ test("child age options are optional, conditional and change the suggestions wit
     page.locator('a[href="/steps/register-child-school/"]'),
   ).toHaveCount(0);
   await expect(page.locator('a[href="/steps/bar-bat-mitzvah/"]')).toBeVisible();
+  const savings = page
+    .locator("li")
+    .filter({ has: page.locator('a[href="/steps/child-savings-benefits/"]') });
+  await expect(savings.getByRole("checkbox")).not.toBeChecked();
+  await expect(savings).toContainText("אם גיל 18 מתקרב");
   await page.getByRole("button", { name: "עריכת תשובות" }).click();
   await ages.getByRole("checkbox", { name: "יסודי" }).check();
   await page.getByRole("button", { name: showPath }).click();
@@ -340,6 +354,11 @@ test("child age options are optional, conditional and change the suggestions wit
     page.locator('a[href="/steps/register-child-school/"]'),
   ).toBeVisible();
   await expect(page.locator('a[href="/steps/bar-bat-mitzvah/"]')).toBeVisible();
+  const registration = page
+    .locator("li")
+    .filter({ has: page.locator('a[href="/steps/register-child-school/"]') });
+  await expect(registration.getByRole("checkbox")).not.toBeChecked();
+  await expect(registration).toContainText("אם מתקרבים לרישום לכיתה א׳");
   await page.reload();
   await expect(ages).toHaveCount(0);
 });
@@ -423,4 +442,62 @@ test("shows saved personal paths with edit, delete and create-another", async ({
   await expect(
     page.getByRole("link", { name: "המסלול האישי שלי", exact: true }),
   ).toBeVisible();
+});
+
+test("keeps explicit guide choices on answer edits and same-tab Back, but not on refresh", async ({
+  page,
+}) => {
+  await page.goto("/personal-path/");
+  const wedding = page.getByRole("checkbox", { name: "לקראת חתונה" });
+  const other = page.getByRole("checkbox", { name: "שלב אחר" });
+  const retirement = page.getByRole("checkbox", { name: "לקראת פרישה" });
+  const show = page.getByRole("button", { name: showPath });
+  const edit = page.getByRole("button", { name: "עריכת תשובות" });
+  const guide = (id: string) => page.locator(`a[href="/steps/${id}/"]`);
+  const choice = (id: string) =>
+    page
+      .locator("li")
+      .filter({ has: guide(id) })
+      .getByRole("checkbox");
+  await wedding.check();
+  await other.check();
+  await show.click();
+  await choice("getting-married").uncheck();
+  await choice("prenup-agreement").check();
+  await page
+    .getByRole("searchbox", { name: "חיפוש מדריך להוספה" })
+    .fill("רילוקיישן");
+  await page
+    .getByRole("checkbox", { name: "לכלול ברשימה: רילוקיישן", exact: true })
+    .check();
+  const name = page.getByRole("textbox", { name: "שם המסלול (לא חובה)" });
+  await name.fill("שם זמני");
+  await edit.click();
+  await wedding.uncheck();
+  await retirement.check();
+  await show.click();
+  await expect(guide("getting-married")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "מדריכים שבחרת" })).toContainText(
+    "הסכם ממון",
+  );
+  await edit.click();
+  await wedding.check();
+  await page.getByRole("checkbox", { name: "לקראת רילוקיישן" }).check();
+  await show.click();
+  await expect(choice("getting-married")).not.toBeChecked();
+  await expect(choice("prenup-agreement")).toBeChecked();
+  await expect(choice("retirement")).toBeChecked();
+  await expect(choice("relocation")).toBeChecked();
+  await guide("retirement").click();
+  await expect(page).toHaveURL(/\/steps\/retirement\/$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/personal-path\/$/);
+  await expect(choice("getting-married")).not.toBeChecked();
+  await expect(choice("prenup-agreement")).toBeChecked();
+  await expect(choice("relocation")).toBeChecked();
+  await expect(name).toHaveValue("שם זמני");
+  await page.reload();
+  await expect(wedding).not.toBeChecked();
+  await expect(retirement).not.toBeChecked();
+  await expect(name).toHaveCount(0);
 });
