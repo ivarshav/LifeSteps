@@ -91,6 +91,21 @@ describe("saved lists", () => {
     expect(getSavedLists()[0]?.selection).toEqual(revised);
   });
 
+  it("keeps identically named personal paths independently editable and removable", () => {
+    const one = saveList(selection, "personal-path");
+    const two = saveList(selection, "personal-path");
+    if (!one || !two) throw new Error("Expected both paths to save");
+    expect(one.id).not.toBe(two.id);
+    const revised = { ...selection, t: "שם חדש" };
+    expect(updateSavedList(two.id, revised, "personal-path")?.id).toBe(two.id);
+    expect(getSavedLists().map((list) => list.selection.t)).toEqual([
+      "שם חדש",
+      selection.t,
+    ]);
+    expect(removeSavedList(two.id)).toBe(true);
+    expect(getSavedLists().map((list) => list.id)).toEqual([one.id]);
+  });
+
   it("ignores corrupt payloads and invalid saved timestamps", () => {
     localStorage.setItem(
       "ls_saved_lists_v1",
