@@ -16,7 +16,9 @@ test("root home has one working personal-path card and no coming-soon placeholde
     entry.getByRole("heading", { name: "מה רלוונטי עבורך?" }),
   ).toBeVisible();
   await expect(page.getByText("בקרוב: מסלול אישי")).toHaveCount(0);
-  await entry.getByRole("link", { name: "למסלול האישי" }).click();
+  const cta = entry.getByRole("link", { name: "למסלול האישי" });
+  await expect(cta).toHaveClass(/bg-\[var\(--brand-500\)\]/);
+  await cta.click();
   await expect(page).toHaveURL(/\/personal-path\/$/);
   await expect(
     page.getByRole("heading", { name: firstQuestion }),
@@ -66,7 +68,22 @@ test("infers post-discharge studies and rent and pre-enlistment license; answers
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.waitForLoadState("load");
   const requests: string[] = [];
-  page.on("request", (request) => requests.push(request.url()));
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    // The root layout loads these static scripts independently of the questionnaire.
+    if (
+      url.origin === new URL(page.url()).origin &&
+      !url.search &&
+      request.method() === "GET" &&
+      request.resourceType() === "script" &&
+      [
+        "/_vercel/insights/script.js",
+        "/_vercel/speed-insights/script.js",
+      ].includes(url.pathname)
+    )
+      return;
+    requests.push(request.url());
+  });
   const storage = () =>
     page.evaluate(() => [
       Object.keys(localStorage),
@@ -191,10 +208,90 @@ test("an unmatched choice offers manual guide selection, not invented matches", 
   const search = page.getByRole("searchbox", { name: "חיפוש מדריך להוספה" });
   await search.fill("רילוקיישן");
   await page.getByRole("checkbox", { name: "לכלול ברשימה: רילוקיישן" }).check();
+  await expect(page.getByText(/אין כרגע מדריך ישיר/)).toBeHidden();
+  await expect(
+    page.getByText(/המדריכים שבחרת בחיפוש ייכנסו למסלול האישי שלך/),
+  ).toBeVisible();
   await search.clear();
   await expect(
     page.getByRole("list", { name: "מדריכים שבחרת בחיפוש" }),
   ).toContainText("רילוקיישן");
   await create.click();
   await expect(page.getByRole("status")).toContainText("המסלול נשמר");
+});
+
+test("shows saved personal paths with edit, delete and create-another", async ({
+  page,
+}) => {
+  await page.goto("/personal-path/");
+  await page
+    .getByRole("checkbox", { name: "חיפוש עבודה או פיתוח קריירה" })
+    .check();
+  await page.getByRole("button", { name: showPath }).click();
+  await page.getByRole("button", { name: "יצירת מסלול אישי" }).click();
+  await expect(page.getByRole("status")).toContainText("המסלול נשמר");
+  await expect(
+    page.getByRole("heading", { name: "המסלולים האישיים ששמרת" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "המסלול האישי שלי", exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "יצירת מסלול נוסף" }).click();
+  await expect(
+    page.getByRole("checkbox", { name: "חיפוש עבודה או פיתוח קריירה" }),
+  ).not.toBeChecked();
+  await page.getByRole("checkbox", { name: "לקראת חתונה" }).check();
+  await page.getByRole("button", { name: showPath }).click();
+  await page.getByRole("button", { name: "יצירת מסלול אישי" }).click();
+  await expect(page.getByRole("status")).toContainText("המסלול נשמר");
+  await expect(
+    page.getByRole("link", { name: "המסלול האישי שלי 2", exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "עריכת המסלול האישי שלי 2" }).click();
+  await expect(
+    page.getByRole("heading", { name: "עריכת המסלול", exact: true }),
+  ).toBeFocused();
+  await expect(page.getByText(/עריכת המסלול ששמרת/)).toBeVisible();
+  await page
+    .getByRole("searchbox", { name: "חיפוש מדריך להוספה" })
+    .fill("רילוקיישן");
+  await page.getByRole("checkbox", { name: "לכלול ברשימה: רילוקיישן" }).check();
+  await page.getByRole("button", { name: "שמירת המסלול" }).click();
+  await expect(page.getByRole("status")).toContainText("המסלול עודכן");
+  await expect(
+    page.getByRole("link", { name: "המסלול האישי שלי 2", exact: true }),
+  ).toHaveCount(1);
+  await expect(page.getByText("המסלול האישי שלי 3")).toHaveCount(0);
+
+  await page
+    .getByRole("link", { name: "המסלול האישי שלי 2", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "רילוקיישן", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "נישואין", exact: true }),
+  ).toBeVisible();
+
+  await page.goto("/personal-path/");
+  await page.getByRole("button", { name: "מחיקת המסלול האישי שלי 2" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "מחיקת מסלול" })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "המסלול האישי שלי 2", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "המסלול האישי שלי", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("link", { name: "המסלול האישי שלי 2", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "המסלול האישי שלי", exact: true }),
+  ).toBeVisible();
 });
