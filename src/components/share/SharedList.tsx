@@ -73,10 +73,10 @@ export function SharedList({ steps }: { steps: Step[] }) {
   return (
     <div className="mx-auto max-w-3xl py-6">
       <Card className="mb-6 border-[var(--brand-200)] bg-[var(--brand-50)] p-6">
-        <p className="font-semibold text-[var(--brand-700)]">רשימה ששותפה איתך</p>
+        <p className="font-semibold text-[var(--brand-700)]">{saved ? "רשימה ששמרת" : "רשימה ששותפה איתך"}</p>
         <h1 className="mt-2 text-3xl font-bold text-[var(--gray-900)]">{selection.t || "רשימת צעדים"}</h1>
         {selection.m ? <blockquote className="mt-4 border-s-4 border-[var(--brand-400)] ps-4 text-[var(--gray-700)]">{selection.m}</blockquote> : null}
-        <p className="mt-4 text-sm text-[var(--gray-600)]">הסימונים שלך נשמרים רק אצלך ולא נשלחים חזרה למי ששיתף.</p>
+        <p className="mt-4 text-sm text-[var(--gray-600)]">{saved ? "הסימונים שלך נשמרים רק אצלך." : "הסימונים שלך נשמרים רק אצלך ולא נשלחים חזרה למי ששיתף."}</p>
       </Card>
       {resolved.map(({ step, taskIds }) => (
         <Card className="mb-4 p-5" key={step.id}>
