@@ -22,7 +22,12 @@ export function nextPersonalPathTitle(
   return `${PERSONAL_PATH_TITLE} ${suffix}`;
 }
 
-type Match = { guideId: string; reason: string; unless?: RefinementId };
+type Match = {
+  guideId: string;
+  reason: string;
+  unless?: RefinementId;
+  explicitSensitiveMatch?: true;
+};
 type Stage = {
   id: string;
   label: string;
@@ -52,13 +57,20 @@ export const lifeStages: readonly Stage[] = [
     ],
     adjacent: [
       {
+        guideId: "prenup-agreement",
+        explicitSensitiveMatch: true,
+        reason:
+          "אם שוקלים להסדיר מראש ענייני רכוש, אפשר לקרוא על הסכם ממון ואיך מאשרים אותו.",
+      },
+      {
         guideId: "change-name",
         reason:
           "אם בוחרים לשנות שם משפחה אחרי החתונה, כך מעדכנים מסמכים וחשבונות.",
       },
       {
         guideId: "open-bank-account",
-        reason: "אם שוקלים לפתוח חשבון משותף, אפשר לבדוק מה להשוות לפני פתיחה.",
+        reason:
+          "אם שוקלים לפתוח חשבון משותף או לעבור בנק, אפשר להשוות תנאים ולבדוק איך עושים את זה.",
       },
     ],
   },
@@ -80,6 +92,32 @@ export const lifeStages: readonly Stage[] = [
         guideId: "register-child-school",
         reason:
           "אם מתכננים מעון בהמשך, המדריך עוזר להבין מה להכין לקראת רישום.",
+      },
+    ],
+  },
+  {
+    id: "children",
+    label: "יש לי ילדים",
+    direct: [
+      {
+        guideId: "register-child-school",
+        reason: "מידע על רישום למעון, לגן ולבית ספר, לפי הגיל והמסגרת.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "child-savings-benefits",
+        reason:
+          "אפשר לבדוק את תוכנית חיסכון לכל ילד ואת המענקים הרלוונטיים למשפחה.",
+      },
+      {
+        guideId: "leisure-activities",
+        reason: "אם מחפשים חוג או קייטנה, אפשר לבדוק אפשרויות ועלויות.",
+      },
+      {
+        guideId: "bar-bat-mitzvah",
+        reason:
+          "אם הילד או הילדה מתקרבים לגיל מצוות, כדאי לבדוק מה צריך להכין.",
       },
     ],
   },
@@ -248,11 +286,51 @@ export const lifeStages: readonly Stage[] = [
     ],
   },
   {
+    id: "end-employment",
+    label: "לקראת סיום העסקה או אחריו",
+    sensitive: true,
+    direct: [
+      {
+        guideId: "end-employment",
+        reason: "מה כדאי לבדוק בסיום העבודה: מסמכים, תשלומים וזכויות.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "unemployment-benefits",
+        reason:
+          "אם אתם ללא עבודה, אפשר לבדוק תנאי זכאות לדמי אבטלה ואיך מגישים תביעה.",
+      },
+      {
+        guideId: "job-search",
+        reason:
+          "אם מחפשים עבודה חדשה, אפשר להיעזר במדריך להכנה לראיונות ולבדיקת הצעות.",
+      },
+    ],
+  },
+  {
     id: "divorce",
     label: "לקראת פרידה או גירושין",
     sensitive: true,
     direct: [
       { guideId: "divorce", reason: "מופיע רק כי בחרת במפורש באפשרות הזאת." },
+    ],
+    adjacent: [
+      {
+        guideId: "write-will",
+        reason:
+          "אם הפרידה משנה את מה שתרצו לקבוע בצוואה, אפשר לבדוק איך מכינים או מעדכנים אותה.",
+      },
+      {
+        guideId: "lasting-power-of-attorney",
+        reason:
+          "אם תרצו למנות או להחליף מיופה כוח, אפשר לקרוא איך מסדירים זאת מראש.",
+      },
+      {
+        guideId: "change-name",
+        reason:
+          "אם בוחרים לשנות את שם המשפחה אחרי הפרידה, כאן מוסבר איך מעדכנים את השם והמסמכים.",
+      },
     ],
   },
   {
@@ -262,7 +340,24 @@ export const lifeStages: readonly Stage[] = [
     direct: [
       {
         guideId: "death-of-relative",
-        reason: "מופיע רק כי בחרת במפורש באפשרות הזאת.",
+        reason: "מה עושים עכשיו: מסמכים, זכויות, ירושה וסידורים מעשיים.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "write-will",
+        reason:
+          "אם בהמשך תרצו להכין או לעדכן צוואה משלכם, כאן אפשר להבין מה כדאי לכלול.",
+      },
+      {
+        guideId: "lasting-power-of-attorney",
+        reason:
+          "אם תרצו להיערך למצב שבו לא תוכלו לקבל החלטות בעצמכם, אפשר לקרוא על מינוי מיופה כוח מראש.",
+      },
+      {
+        guideId: "end-of-life-planning",
+        reason:
+          "אם תרצו לתכנן מראש עבורכם או עבור אדם קרוב, המדריך מרכז עניינים רפואיים ומעשיים שאפשר להסדיר.",
       },
     ],
   },
@@ -326,11 +421,18 @@ export function buildPersonalPath(
   }
   const relevantRefinements = new Set<RefinementId>();
   for (const stage of stages) {
-    for (const { guideId, reason, unless } of stage.adjacent ?? []) {
+    for (const {
+      guideId,
+      reason,
+      unless,
+      explicitSensitiveMatch,
+    } of stage.adjacent ?? []) {
       const guide = catalog.get(guideId);
       if (
         !guide ||
-        sensitiveGuideIds.has(guideId) ||
+        (sensitiveGuideIds.has(guideId) &&
+          !stage.sensitive &&
+          !explicitSensitiveMatch) ||
         items.get(guideId)?.group === "direct"
       )
         continue;
