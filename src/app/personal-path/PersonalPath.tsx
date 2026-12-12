@@ -169,7 +169,13 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
       ? updateSavedList(editingId, selection)
       : saveList(selection, "personal-path");
     setSaveStatus(saved ? (editingId ? "updated" : "saved") : "error");
-    if (saved) refreshPaths();
+    if (saved) {
+      refreshPaths();
+      if (!editingId) {
+        reset();
+        setSaveStatus("saved");
+      }
+    }
   }
 
   function editPath(list: SavedList) {
@@ -305,9 +311,6 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 </li>
               ))}
             </ul>
-            <Button className="mt-3 min-h-11" onClick={reset}>
-              יצירת מסלול נוסף
-            </Button>
           </section>
         )}
         <h2
@@ -317,7 +320,9 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
         >
           {
             {
-              events: "מה קורה בחיים שלך עכשיו או בקרוב?",
+              events: savedPaths.length
+                ? "יצירת מסלול נוסף"
+                : "מה קורה בחיים שלך עכשיו או בקרוב?",
               refine: "מה לא צריך להציע לך?",
               results: editingId ? "עריכת המסלול" : "המסלול שלך",
             }[step]
@@ -325,8 +330,26 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
         </h2>
         {step === "events" && (
           <>
+            {saveStatus === "saved" && (
+              <div className="my-3 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--gray-200)] p-3">
+                <p
+                  role="status"
+                  className="text-sm font-semibold text-[var(--accent-700)]"
+                >
+                  המסלול נשמר ומופיע למעלה.
+                </p>
+                <Link
+                  prefetch={false}
+                  href="/saved/"
+                  className="text-sm underline"
+                >
+                  לרשימות ששמרתי
+                </Link>
+              </div>
+            )}
             <fieldset className="mt-2">
               <legend className="mb-3 text-sm text-[var(--gray-700)]">
+                {savedPaths.length > 0 && "מה קורה בחיים שלך עכשיו או בקרוב? "}
                 אפשר לבחור כמה שלבים, או לדלג.
               </legend>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -542,14 +565,6 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                   </Button>
                 )}
               </div>
-              {saveStatus === "saved" && (
-                <p
-                  role="status"
-                  className="mt-2 text-sm font-semibold text-[var(--accent-700)]"
-                >
-                  המסלול נשמר ברשימות שלך ומופיע למעלה תחת המסלולים ששמרת.
-                </p>
-              )}
               {saveStatus === "updated" && (
                 <p
                   role="status"
