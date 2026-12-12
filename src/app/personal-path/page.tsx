@@ -1,21 +1,19 @@
 import { Container } from "@/components/layout/Container";
-import { getAllCategories, getPublishedSteps } from "@/lib/content";
+import { getPublishedSteps } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
 import { PersonalPath } from "./PersonalPath";
 
 export const metadata = pageMetadata({
   title: "מסלול אישי",
   description:
-    "בוחרים נושא, מקבלים סדר מוצע לצעדים, וממשיכים למדריכים שמתאימים לכם.",
+    "בוחרים מה קורה עכשיו או בקרוב ומקבלים הצעות למדריכים שמתאימים לשלב בחיים.",
   path: "/personal-path/",
 });
 
 export default function PersonalPathPage() {
-  const categories = getAllCategories().map(({ id, title }) => ({ id, title }));
-  const guides = getPublishedSteps().map(({ id, title, categoryId }) => ({
+  const guides = getPublishedSteps().map(({ id, title }) => ({
     id,
     title,
-    categoryId,
   }));
   return (
     <Container className="py-9 sm:py-14">
@@ -24,13 +22,14 @@ export default function PersonalPathPage() {
           מסלול אישי
         </h1>
         <p className="mt-2 text-[var(--gray-700)]">
-          מה כדאי לפתוח קודם, ומה אפשר להשאיר לעיון בהמשך.
+          ספרו מה קורה עכשיו או בקרוב, ותקבלו מדריכים לשלב בחיים ודברים נוספים
+          שכדאי לשקול.
         </p>
         <p className="mt-2 mb-6 text-sm text-[var(--gray-600)]">
           בלי חשבון. אפשר לדלג על כל שאלה. התשובות לא נשלחות ולא נשמרות לאחר
           רענון.
         </p>
-        <PersonalPath categories={categories} guides={guides} />
+        <PersonalPath guides={guides} />
       </div>
     </Container>
   );
