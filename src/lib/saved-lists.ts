@@ -53,8 +53,10 @@ function writeStore(lists: StoredList[]): boolean {
 export function getSavedLists(): SavedList[] {
   const seenPayloads = new Set<string>();
   return readStore().flatMap((list) => {
-    if (seenPayloads.has(list.payload)) return [];
-    seenPayloads.add(list.payload);
+    if (!list.kind) {
+      if (seenPayloads.has(list.payload)) return [];
+      seenPayloads.add(list.payload);
+    }
     const selection = decodeShare(list.payload);
     return selection ? [{ ...list, selection }] : [];
   });
@@ -70,9 +72,8 @@ export function saveList(
   kind?: StoredList["kind"],
 ): SavedList | null {
   const payload = encodeShare(selection);
-  const existing = getSavedLists().find(
-    (list) => list.payload === payload && (!kind || kind === list.kind),
-  );
+  const existing =
+    !kind && getSavedLists().find((list) => list.payload === payload);
   if (existing) return existing;
 
   const saved: SavedList = {
@@ -94,11 +95,17 @@ export function removeSavedList(id: string): boolean {
 export function updateSavedList(
   id: string,
   selection: ShareSelection,
+  kind?: StoredList["kind"],
 ): SavedList | null {
   const lists = readStore();
   const current = lists.find((list) => list.id === id);
   if (!current) return null;
-  const updated = { ...current, payload: encodeShare(selection), selection };
+  const updated = {
+    ...current,
+    payload: encodeShare(selection),
+    selection,
+    ...(kind ? { kind } : {}),
+  };
   return writeStore(lists.map((list) => (list.id === id ? updated : list)))
     ? updated
     : null;
