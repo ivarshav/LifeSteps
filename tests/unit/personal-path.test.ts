@@ -6,6 +6,7 @@ import {
   isPersonalPathTitle,
   lifeStages,
   nextPersonalPathTitle,
+  normalizePathSearch,
   PERSONAL_PATH_TITLE,
   type RefinementId,
   type ChildAgeBand,
@@ -161,12 +162,26 @@ describe("personal path", () => {
     expect(
       teen.items.find(({ guide }) => guide.id === "child-savings-benefits")
         ?.group,
-    ).toBe("direct");
+    ).toBe("adjacent");
+    expect(teen.items[0]?.reasons[0]).toContain("אם גיל 18 מתקרב");
     expect(ids(teen)).toEqual([
       "child-savings-benefits",
       "leisure-activities",
       "bar-bat-mitzvah",
     ]);
+    const registration = (childAges: ChildAgeBand[]) =>
+      forAge(childAges).items.find(
+        ({ guide }) => guide.id === "register-child-school",
+      );
+    expect(registration(["primary"])).toMatchObject({ group: "adjacent" });
+    expect(registration(["primary"])?.reasons[0]).toContain(
+      "אם מתקרבים לרישום לכיתה א׳",
+    );
+    expect(registration(["preschool", "primary"])).toMatchObject({
+      group: "direct",
+    });
+    expect(registration(["preschool", "primary"])?.reasons).toHaveLength(2);
+    expect(registration([])).toMatchObject({ group: "adjacent" });
     expect(ids(forAge(["primary", "teen"]))).toEqual([
       "register-child-school",
       "child-savings-benefits",
@@ -222,6 +237,35 @@ describe("personal path", () => {
     ]);
     expect(sparse.items).toEqual([]);
     expect(sparse.refinements).toEqual([]);
+  });
+
+  it("keeps distinct reasons for each matching stage on one guide", () => {
+    const path = build(["wedding", "divorce", "bereavement", "elder-care"]);
+    const nameChange = path.items.filter(
+      ({ guide }) => guide.id === "change-name",
+    );
+    expect(nameChange).toHaveLength(1);
+    expect(nameChange[0]?.reasons).toEqual([
+      expect.stringContaining("אחרי החתונה"),
+      expect.stringContaining("אחרי הפרידה"),
+    ]);
+    const power = path.items.filter(
+      ({ guide }) => guide.id === "lasting-power-of-attorney",
+    );
+    expect(power).toHaveLength(1);
+    expect(power[0]?.reasons).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("בעצמכם"),
+        expect.stringContaining("אם ההורה רוצה"),
+      ]),
+    );
+  });
+
+  it("normalizes both common spellings of divorce for manual guide search", () => {
+    expect(normalizePathSearch("גירושים")).toBe(normalizePathSearch("גירושין"));
+    expect(normalizePathSearch("גֵירוּשִׁין")).toBe(
+      normalizePathSearch("גירושין"),
+    );
   });
 
   it("names saved personal paths without reusing an existing title", () => {
