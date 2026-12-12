@@ -132,6 +132,22 @@ describe("personal path", () => {
     );
   });
 
+  it("adds relocation and care guides only for their explicit choices", () => {
+    expect(ids(build(["relocation"]))).toEqual([
+      "relocation",
+      "passport",
+      "tax-refund",
+    ]);
+    expect(ids(build(["elder-care"]))).toEqual([
+      "elder-care",
+      "lasting-power-of-attorney",
+    ]);
+    expect(ids(build(["children", "retire", "move"]))).not.toContain(
+      "elder-care",
+    );
+    expect(ids(build(["move"]))).not.toContain("relocation");
+  });
+
   it("deduplicates a direct match and does not offer to hide it as an adjacent match", () => {
     const path = build(["discharge", "study", "move"], ["studies"]);
     expect(
