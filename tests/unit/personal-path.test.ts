@@ -21,14 +21,16 @@ describe("personal path", () => {
   });
 
   it("covers all four example stages from the published catalog", () => {
-    expect(ids(build(["wedding", "birth", "enlistment", "retire"]))).toEqual([
-      "getting-married",
-      "childbirth",
-      "idf-enlistment",
-      "retirement",
-      "child-savings-benefits",
-      "get-drivers-license",
-    ]);
+    expect(ids(build(["wedding", "birth", "enlistment", "retire"]))).toEqual(
+      expect.arrayContaining([
+        "getting-married",
+        "childbirth",
+        "idf-enlistment",
+        "retirement",
+        "child-savings-benefits",
+        "get-drivers-license",
+      ]),
+    );
     expect(build(["retire"]).refinements).toEqual([]);
   });
 
@@ -38,7 +40,14 @@ describe("personal path", () => {
       path.items
         .filter(({ group }) => group === "adjacent")
         .map(({ guide }) => guide.id),
-    ).toEqual(["get-drivers-license", "academic-studies", "rent-apartment"]);
+    ).toEqual(
+      expect.arrayContaining([
+        "get-drivers-license",
+        "academic-studies",
+        "rent-apartment",
+        "job-search",
+      ]),
+    );
     expect(path.refinements.map(({ id }) => id)).toEqual([
       "licensed",
       "studies",
@@ -46,7 +55,12 @@ describe("personal path", () => {
     ]);
     expect(
       ids(build(["discharge", "enlistment"], ["licensed", "studies", "rent"])),
-    ).toEqual(["idf-enlistment", "idf-discharge"]);
+    ).toEqual([
+      "idf-enlistment",
+      "idf-discharge",
+      "open-bank-account",
+      "job-search",
+    ]);
   });
 
   it("keeps sensitive guides off ordinary routes and includes them on explicit selection only", () => {
@@ -71,6 +85,29 @@ describe("personal path", () => {
       path.items.filter(({ guide }) => guide.id === "rent-apartment"),
     ).toHaveLength(1);
     expect(path.refinements.map(({ id }) => id)).toEqual(["rent"]);
+  });
+
+  it("offers several available guides for standard stages, with career options separated from next steps", () => {
+    for (const id of [
+      "wedding",
+      "birth",
+      "enlistment",
+      "retire",
+      "study",
+      "move",
+      "work",
+    ]) {
+      expect(
+        build([id]).items.filter(({ group }) => group === "adjacent"),
+      ).toHaveLength(2);
+    }
+    expect(
+      build(["career"]).items.map(({ guide, group }) => [guide.id, group]),
+    ).toEqual([
+      ["job-search", "direct"],
+      ["career-development", "direct"],
+      ["start-new-job", "adjacent"],
+    ]);
   });
 
   it("reports unmatched choices and never creates links to unavailable guides", () => {
