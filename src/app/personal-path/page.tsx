@@ -11,9 +11,10 @@ export const metadata = pageMetadata({
 });
 
 export default function PersonalPathPage() {
-  const guides = getPublishedSteps().map(({ id, title }) => ({
+  const guides = getPublishedSteps().map(({ id, title, nid }) => ({
     id,
     title,
+    nid,
   }));
   return (
     <Container className="py-9 sm:py-14">
@@ -27,7 +28,7 @@ export default function PersonalPathPage() {
         </p>
         <p className="mt-2 mb-6 text-sm text-[var(--gray-600)]">
           בלי חשבון. אפשר לדלג על כל שאלה. התשובות לא נשלחות ולא נשמרות לאחר
-          רענון.
+          רענון. רק מדריכים שבוחרים לשמור נשמרים בדפדפן הזה.
         </p>
         <PersonalPath guides={guides} />
       </div>
