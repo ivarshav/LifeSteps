@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- Keep static-export navigation as full-page links. */
+
 "use client";
 
 import type Fuse from "fuse.js";
@@ -13,8 +15,11 @@ import {
 
 export function SearchClient() {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<ReturnType<typeof searchIndex>>([]);
-  const [loading, setLoading] = useState(false);
+  const [outcome, setOutcome] = useState<{
+    query: string;
+    results: ReturnType<typeof searchIndex> | null;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const fuseRef = useRef<Fuse<SearchIndexEntry> | null>(null);
   const indexPromiseRef = useRef<Promise<Fuse<SearchIndexEntry>> | null>(null);
 
@@ -28,7 +33,6 @@ export function SearchClient() {
   const ensureIndex = useCallback(async () => {
     if (fuseRef.current) return fuseRef.current;
     if (indexPromiseRef.current) return indexPromiseRef.current;
-    setLoading(true);
     indexPromiseRef.current = (async () => {
       const response = await fetch("/search-index.json");
       if (!response.ok)
@@ -40,7 +44,6 @@ export function SearchClient() {
     try {
       return await indexPromiseRef.current;
     } finally {
-      setLoading(false);
       indexPromiseRef.current = null;
     }
   }, []);
@@ -50,15 +53,21 @@ export function SearchClient() {
     let active = true;
     void ensureIndex()
       .then((fuse) => {
-        if (active && fuse) setResults(searchIndex(fuse, query));
+        if (active) setOutcome({ query, results: searchIndex(fuse, query) });
       })
       .catch(() => {
-        if (active) setResults([]);
+        if (active) setOutcome({ query, results: null });
       });
     return () => {
       active = false;
     };
-  }, [ensureIndex, query]);
+  }, [attempt, ensureIndex, query]);
+
+  const hasQuery = Boolean(query.trim());
+  const current = hasQuery && outcome?.query === query ? outcome : null;
+  const loading = hasQuery && !current;
+  const failed = current?.results === null;
+  const results = current?.results ?? [];
 
   return (
     <>
@@ -71,17 +80,34 @@ export function SearchClient() {
           else url.searchParams.delete("q");
           window.history.replaceState(null, "", url);
         }}
-        onFocus={() => void ensureIndex()}
         value={query}
       />
       <p aria-live="polite" className="mt-3 text-sm text-[var(--gray-500)]">
         {loading
           ? "טוען את החיפוש…"
-          : query.trim()
-            ? `נמצאו ${results.length.toLocaleString("he-IL")} צעדים`
-            : "החיפוש כולל גם כותרות של משימות בתוך הצעדים."}
+          : failed
+            ? "לא הצלחנו לטעון את החיפוש."
+            : hasQuery
+              ? `מוצגים ${results.length.toLocaleString("he-IL")} צעדים`
+              : "החיפוש כולל גם כותרות של משימות בתוך הצעדים."}
       </p>
-      <SearchResults query={query} results={results} />
+      {failed ? (
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <button
+            className="min-h-11 rounded-lg border border-[var(--gray-300)] px-4 font-semibold"
+            onClick={() => {
+              setOutcome(null);
+              setAttempt((value) => value + 1);
+            }}
+            type="button"
+          >
+            ניסיון חוזר
+          </button>
+          <a href="/#categories">עיון בקטגוריות</a>
+        </div>
+      ) : !loading ? (
+        <SearchResults query={query} results={results} />
+      ) : null}
     </>
   );
 }
