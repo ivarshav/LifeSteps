@@ -64,6 +64,26 @@ export default function HomePage() {
               </span>
               <span>✓ השימוש באתר חינם</span>
             </div>
+            <Card
+              className="mt-6 flex flex-wrap items-center justify-between gap-3 border-[var(--brand-100)] bg-[linear-gradient(100deg,var(--brand-50),var(--accent-50))] p-4"
+              id="personal-path-entry"
+            >
+              <div>
+                <h2 className="text-lg font-semibold text-[var(--gray-900)]">
+                  מה רלוונטי עבורך?
+                </h2>
+                <p className="mt-1 text-sm text-[var(--gray-700)]">
+                  אפשר לענות על שאלון קצר ולקבל מדריכים לשלב שלך בחיים. כל
+                  המדריכים פתוחים גם בלי לענות.
+                </p>
+              </div>
+              <a
+                className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] bg-[var(--brand-500)] px-4 py-2 font-semibold text-white no-underline hover:bg-[var(--brand-600)] hover:no-underline"
+                href="/personal-path/"
+              >
+                למסלול האישי
+              </a>
+            </Card>
           </div>
           {popular[0] ? (
             <Card
@@ -105,32 +125,7 @@ export default function HomePage() {
         </Container>
       </section>
 
-      <section className="py-10">
-        <Container>
-          <div className="mb-5">
-            <h2 className="text-2xl font-semibold text-[var(--gray-900)]">
-              מה רלוונטי עבורך?
-            </h2>
-            <p className="mt-1 text-[var(--gray-500)]">
-              בהמשך נוכל להתאים את הסדר אליך. בינתיים כל התוכן פתוח וזמין.
-            </p>
-          </div>
-          <Card className="flex flex-wrap items-center gap-5 border-[var(--brand-100)] bg-[linear-gradient(100deg,var(--brand-50),var(--accent-50))] p-6">
-            <div className="min-w-60 flex-1">
-              <h3 className="text-lg font-semibold text-[var(--gray-900)]">
-                עוד לא סיפרת לנו כלום 🙂
-              </h3>
-              <p className="mt-1.5 max-w-[58ch] text-sm text-[var(--gray-600)]">
-                התאמה אישית תגיע בגרסה הבאה. היא תהיה אופציונלית, בלי חשבון,
-                ותמיד תשאיר את כל הצעדים גלויים.
-              </p>
-            </div>
-            <Pill>בקרוב: מסלול אישי</Pill>
-          </Card>
-        </Container>
-      </section>
-
-      <section className="py-8" id="categories">
+      <section className="scroll-mt-[var(--hdr-h)] py-8" id="categories">
         <Container>
           <div className="mb-5">
             <h2 className="text-2xl font-semibold text-[var(--gray-900)]">
@@ -200,7 +195,7 @@ export default function HomePage() {
               <Card className="relative p-5 ps-20" key={title}>
                 <span
                   aria-hidden="true"
-                  className="top-5 start-5 absolute grid size-11 place-items-center rounded-full bg-[var(--brand-500)] text-lg font-bold text-white"
+                  className="absolute start-5 top-5 grid size-11 place-items-center rounded-full bg-[var(--brand-500)] text-lg font-bold text-white"
                 >
                   {index + 1}
                 </span>
