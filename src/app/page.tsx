@@ -58,7 +58,7 @@ export default function HomePage() {
             </div>
             <div className="mt-6 flex flex-wrap gap-5 text-sm text-[var(--gray-500)]">
               <span>✓ בלי הרשמה</span>
-              <span>✓ ההתקדמות נשמרת בדפדפן</span>
+              <span>✓ בלי מסד נתונים</span>
               <span>
                 ✓ {published.length.toLocaleString("he-IL")} צעדים זמינים
               </span>
