@@ -1,5 +1,27 @@
 export type PathGuide = { id: string; title: string; nid: number };
 
+export const PERSONAL_PATH_TITLE = "המסלול האישי שלי";
+
+export function isPersonalPathTitle(title: string | undefined): boolean {
+  return (
+    typeof title === "string" &&
+    (title === PERSONAL_PATH_TITLE ||
+      (title.startsWith(`${PERSONAL_PATH_TITLE} `) &&
+        /^[1-9]\d*$/.test(title.slice(PERSONAL_PATH_TITLE.length + 1))))
+  );
+}
+
+export function nextPersonalPathTitle(
+  existing: readonly (string | undefined)[],
+  keep?: string,
+): string {
+  if (keep) return keep;
+  if (!existing.includes(PERSONAL_PATH_TITLE)) return PERSONAL_PATH_TITLE;
+  let suffix = 2;
+  while (existing.includes(`${PERSONAL_PATH_TITLE} ${suffix}`)) suffix += 1;
+  return `${PERSONAL_PATH_TITLE} ${suffix}`;
+}
+
 type Match = { guideId: string; reason: string; unless?: RefinementId };
 type Stage = {
   id: string;
@@ -244,7 +266,7 @@ export const lifeStages: readonly Stage[] = [
       },
     ],
   },
-  { id: "other", label: "שלב אחר שלא מופיע כאן", direct: [] },
+  { id: "other", label: "שלב אחר", direct: [] },
 ];
 
 const sensitiveGuideIds = new Set([
