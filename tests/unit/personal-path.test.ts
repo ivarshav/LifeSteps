@@ -72,11 +72,64 @@ describe("personal path", () => {
       .map(({ id }) => id);
     for (const id of ordinary)
       expect(ids(build([id]))).not.toContain("divorce");
-    expect(ids(build(ordinary))).not.toContain("death-of-relative");
-    expect(ids(build(["divorce", "bereavement"]))).toEqual([
-      "divorce",
+    const sensitive = [
       "death-of-relative",
+      "write-will",
+      "lasting-power-of-attorney",
+      "end-of-life-planning",
+    ];
+    for (const id of sensitive) {
+      expect(ids(build(ordinary))).not.toContain(id);
+    }
+    expect(
+      build(["bereavement"]).items.map(({ guide, group }) => [guide.id, group]),
+    ).toEqual([
+      ["death-of-relative", "direct"],
+      ...sensitive.slice(1).map((id) => [id, "adjacent"]),
     ]);
+  });
+
+  it("offers optional guides only under their explicitly mapped wedding or separation stage", () => {
+    const adjacentIds = (stage: string) =>
+      build([stage])
+        .items.filter(({ group }) => group === "adjacent")
+        .map(({ guide }) => guide.id);
+    expect(adjacentIds("divorce")).toEqual([
+      "write-will",
+      "lasting-power-of-attorney",
+      "change-name",
+    ]);
+    expect(adjacentIds("wedding")).toEqual([
+      "prenup-agreement",
+      "change-name",
+      "open-bank-account",
+    ]);
+    expect(
+      ids(
+        build(
+          lifeStages.filter(({ id }) => id !== "wedding").map(({ id }) => id),
+        ),
+      ),
+    ).not.toContain("prenup-agreement");
+    expect(ids(build(["divorce"]))).not.toContain("end-of-life-planning");
+  });
+
+  it("maps children and end of employment without inferring either from another stage", () => {
+    expect(ids(build(["children"]))).toEqual([
+      "register-child-school",
+      "child-savings-benefits",
+      "leisure-activities",
+      "bar-bat-mitzvah",
+    ]);
+    expect(ids(build(["birth"]))).not.toContain("bar-bat-mitzvah");
+    expect(ids(build(["end-employment"]))).toEqual([
+      "end-employment",
+      "unemployment-benefits",
+      "job-search",
+    ]);
+    expect(ids(build(["career", "work"]))).not.toContain(
+      "unemployment-benefits",
+    );
   });
 
   it("deduplicates a direct match and does not offer to hide it as an adjacent match", () => {
@@ -102,7 +155,7 @@ describe("personal path", () => {
     ]) {
       expect(
         build([id]).items.filter(({ group }) => group === "adjacent"),
-      ).toHaveLength(2);
+      ).toHaveLength(id === "wedding" ? 3 : 2);
     }
     expect(
       build(["career"]).items.map(({ guide, group }) => [guide.id, group]),
