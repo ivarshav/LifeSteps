@@ -56,6 +56,22 @@ export function MobileNav() {
           <a
             className="rounded-lg px-4 py-2.5 font-medium text-[var(--gray-600)] hover:bg-[var(--gray-100)]"
             href={link.href}
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
+              const menu = event.currentTarget.closest("details");
+              if (menu) {
+                menu.open = false;
+                menu
+                  .querySelector<HTMLElement>("summary")
+                  ?.focus({ preventScroll: true });
+              }
+            }}
             key={link.href}
           >
             {link.label}
