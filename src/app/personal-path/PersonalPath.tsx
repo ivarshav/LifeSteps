@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   buildPersonalPath,
+  childAgeBands,
+  type ChildAgeBand,
   isPersonalPathTitle,
   lifeStages,
   nextPersonalPathTitle,
@@ -62,12 +64,24 @@ function Choice({
   );
 }
 
-export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
+type CatalogGuide = PathGuide & { categoryId: string };
+type CatalogCategory = { id: string; title: string };
+
+export function PersonalPath({
+  guides,
+  categories,
+}: {
+  guides: readonly CatalogGuide[];
+  categories: readonly CatalogCategory[];
+}) {
   const [step, setStep] = useState<"events" | "refine" | "results">("events");
   const [stages, setStages] = useState<string[]>([]);
   const [excluded, setExcluded] = useState<RefinementId[]>([]);
   const [picked, setPicked] = useState<number[]>([]);
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
+  const [childAges, setChildAges] = useState<ChildAgeBand[]>([]);
+  const [pathName, setPathName] = useState("");
   const [saveStatus, setSaveStatus] = useState<
     "saved" | "updated" | "error" | null
   >(null);
@@ -78,7 +92,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
   const savedHeading = useRef<HTMLHeadingElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  const path = buildPersonalPath(guides, { stages, excluded });
+  const path = buildPersonalPath(guides, { stages, excluded, childAges });
 
   const suggested = new Set(path.items.map(({ guide }) => guide.nid));
   const words = query
@@ -86,15 +100,21 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
     .toLocaleLowerCase("he")
     .split(/\s+/)
     .filter(Boolean);
-  const found = words.length
-    ? guides.filter(
-        (guide) =>
-          !suggested.has(guide.nid) &&
-          words.every((word) =>
-            guide.title.toLocaleLowerCase("he").includes(word),
-          ),
-      )
-    : [];
+  const otherSelected = stages.includes("other");
+  const manualCatalog = guides.filter((guide) => !suggested.has(guide.nid));
+  const browseCategories = categories.filter(({ id }) =>
+    manualCatalog.some((guide) => guide.categoryId === id),
+  );
+  const found =
+    words.length || category
+      ? manualCatalog.filter(
+          (guide) =>
+            (!category || guide.categoryId === category) &&
+            words.every((word) =>
+              guide.title.toLocaleLowerCase("he").includes(word),
+            ),
+        )
+      : [];
   const manualPicks = picked.flatMap((nid) => {
     const guide = guides.find((item) => item.nid === nid);
     return guide && !suggested.has(nid) ? [guide] : [];
@@ -126,9 +146,12 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
       resetAnswers === "all"
         ? []
         : resetAnswers === "exclusions"
-          ? buildPersonalPath(guides, { stages, excluded: [] }).items
+          ? buildPersonalPath(guides, { stages, excluded: [], childAges }).items
           : path.items;
-    if (resetAnswers === "all") setStages([]);
+    if (resetAnswers === "all") {
+      setStages([]);
+      setChildAges([]);
+    }
     if (resetAnswers) setExcluded([]);
     setPicked(
       results
@@ -136,6 +159,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
         .map(({ guide }) => guide.nid),
     );
     setQuery("");
+    setCategory(null);
     setSaveStatus(null);
     move("results");
   }
@@ -157,16 +181,19 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
     const selection: ShareSelection = {
       ...editing?.selection,
       v: 1,
-      t: nextPersonalPathTitle(
-        lists.map((list) => list.selection.t),
-        editing?.selection.t,
-      ),
+      t:
+        pathName.trim() ||
+        nextPersonalPathTitle(
+          lists
+            .filter((list) => list.id !== editingId)
+            .map((list) => list.selection.t),
+        ),
       s: ordered
         .filter((nid) => picked.includes(nid))
         .map((nid) => [nid, existingSteps.get(nid) ?? []]),
     };
     const saved = editingId
-      ? updateSavedList(editingId, selection)
+      ? updateSavedList(editingId, selection, "personal-path")
       : saveList(selection, "personal-path");
     setSaveStatus(saved ? (editingId ? "updated" : "saved") : "error");
     if (saved) {
@@ -179,10 +206,13 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
   }
 
   function editPath(list: SavedList) {
+    setPathName(list.selection.t ?? "");
+    setChildAges([]);
     const known = new Set(guides.map((guide) => guide.nid));
     setStages([]);
     setExcluded([]);
     setQuery("");
+    setCategory(null);
     setPicked(
       list.selection.s.map(([nid]) => nid).filter((nid) => known.has(nid)),
     );
@@ -199,10 +229,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
       return;
     }
     setPathsError("");
-    if (editingId === id) {
-      setEditingId(null);
-      move("events");
-    }
+    if (editingId === id) reset();
     refreshPaths();
     requestAnimationFrame(() =>
       (savedHeading.current ?? heading.current)?.focus(),
@@ -211,6 +238,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
 
   function changeStage(id: string) {
     const next = toggle(stages, id);
+    if (id === "children" && !next.includes(id)) setChildAges([]);
     const relevant = new Set(
       buildPersonalPath(guides, { stages: next, excluded: [] }).refinements.map(
         (item) => item.id,
@@ -221,11 +249,14 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
   }
 
   function reset() {
+    setPathName("");
+    setChildAges([]);
     setStages([]);
     setExcluded([]);
     setEditingId(null);
     setPicked([]);
     setQuery("");
+    setCategory(null);
     setSaveStatus(null);
     if (step === "events") heading.current?.focus();
     else move("events");
@@ -283,7 +314,8 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                     <Link
                       prefetch={false}
                       href={`/s#${list.payload}`}
-                      className="font-semibold underline"
+                      className="font-semibold [overflow-wrap:anywhere] underline"
+                      dir="auto"
                     >
                       {list.selection.t}
                     </Link>
@@ -368,6 +400,28 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 {renderStages("context")}
               </div>
             </fieldset>
+            {stages.includes("children") && (
+              <fieldset className="mt-3 rounded-lg border border-[var(--gray-200)] p-3">
+                <legend className="px-1 text-sm font-semibold text-[var(--gray-700)]">
+                  אילו קבוצות גיל רלוונטיות? (לא חובה)
+                </legend>
+                <p className="mb-2 text-sm text-[var(--gray-700)]">
+                  אפשר לבחור כמה.
+                </p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {childAgeBands.map(({ id, label }) => (
+                    <Choice
+                      key={id}
+                      label={label}
+                      checked={childAges.includes(id)}
+                      onChange={() =>
+                        setChildAges((current) => toggle(current, id))
+                      }
+                    />
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <details
               className="mt-3"
               open={
@@ -423,8 +477,8 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
             )}
             {path.unmatched.length > 0 && manualPicks.length === 0 && (
               <div className="mt-3 rounded-lg border border-[var(--gray-200)] bg-[var(--bg)] px-3 py-2 text-sm">
-                {path.unmatched.some(({ id }) => id === "other")
-                  ? "אין כרגע מדריך ישיר לשלב הזה. אפשר לחפש מדריכים ולהוסיף את מה שמתאים לך."
+                {otherSelected
+                  ? "אפשר לעיין בקטגוריות או לחפש מדריכים ולהוסיף את מה שמתאים לך."
                   : `אין כרגע מדריך ישיר עבור: ${path.unmatched.map(({ label }) => label).join(", ")}. אפשר לבחור מדריכים בחיפוש למטה במקום לקבל הצעות לא קשורות.`}
               </div>
             )}
@@ -433,8 +487,8 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 aria-live="polite"
                 className="mt-3 rounded-lg border border-[var(--accent-500)] bg-[var(--accent-50)] px-3 py-2 text-sm"
               >
-                המדריכים שבחרת בחיפוש ייכנסו למסלול האישי שלך. אפשר להוסיף או
-                להסיר אותם למטה.
+                המדריכים שבחרת ייכנסו למסלול האישי שלך. אפשר להוסיף או להסיר
+                אותם למטה.
               </div>
             )}
             {groups.map(([group, label]) => {
@@ -496,6 +550,30 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                   ? "הוספת מדריכים לרשימה"
                   : "בחירת מדריכים לרשימה"}
               </h3>
+              {otherSelected && browseCategories.length > 0 && (
+                <fieldset className="mt-3">
+                  <legend className="mb-2 text-sm font-semibold text-[var(--gray-700)]">
+                    עיון לפי קטגוריה
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {browseCategories.map(({ id, title }) => (
+                      <Button
+                        key={id}
+                        size="sm"
+                        className="min-h-11"
+                        variant={category === id ? "primary" : "secondary"}
+                        aria-pressed={category === id}
+                        onClick={() => {
+                          setCategory(category === id ? null : id);
+                          setQuery("");
+                        }}
+                      >
+                        {title}
+                      </Button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
               <label
                 htmlFor="path-guide-search"
                 className="mt-2 block text-sm text-[var(--gray-700)]"
@@ -506,13 +584,16 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 id="path-guide-search"
                 type="search"
                 value={query}
-                onChange={(event) => setQuery(event.currentTarget.value)}
+                onChange={(event) => {
+                  setQuery(event.currentTarget.value);
+                  setCategory(null);
+                }}
                 className="mt-1 min-h-11 w-full rounded-lg border border-[var(--gray-300)] bg-[var(--surface)] px-3"
               />
-              {words.length > 0 &&
+              {(words.length > 0 || category) &&
                 (found.length ? (
                   <ul className="mt-2 grid gap-1">
-                    {found.slice(0, 8).map((guide) => (
+                    {(category ? found : found.slice(0, 8)).map((guide) => (
                       <li key={guide.id}>
                         <Choice
                           label={`לכלול ברשימה: ${guide.title}`}
@@ -530,9 +611,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                 ))}
               {manualPicks.length > 0 && (
                 <ul
-                  aria-label={
-                    editingId ? "מדריכים במסלול" : "מדריכים שבחרת בחיפוש"
-                  }
+                  aria-label={editingId ? "מדריכים במסלול" : "מדריכים שבחרת"}
                   className="mt-3 grid gap-1"
                 >
                   {manualPicks.map((guide) => (
@@ -557,6 +636,31 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
             <div className="mt-5 border-t border-[var(--gray-200)] pt-4">
               <p className="text-sm text-[var(--gray-700)]">
                 נבחרו {picked.length} מדריכים. הרשימה נשמרת רק בדפדפן הזה.
+              </p>
+              <label
+                htmlFor="personal-path-name"
+                className="mt-3 block text-sm font-semibold text-[var(--gray-900)]"
+              >
+                שם המסלול (לא חובה)
+              </label>
+              <input
+                id="personal-path-name"
+                type="text"
+                maxLength={60}
+                dir="auto"
+                value={pathName}
+                aria-describedby="personal-path-name-hint"
+                onChange={(event) => {
+                  setPathName(event.currentTarget.value);
+                  setSaveStatus(null);
+                }}
+                className="mt-1 min-h-11 w-full rounded-lg border border-[var(--gray-300)] bg-[var(--surface)] px-3"
+              />
+              <p
+                id="personal-path-name-hint"
+                className="mt-1 text-sm text-[var(--gray-600)]"
+              >
+                אם לא בוחרים שם, המסלול יקבל שם אוטומטי.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
