@@ -8,6 +8,7 @@ import {
   nextPersonalPathTitle,
   PERSONAL_PATH_TITLE,
   type RefinementId,
+  type ChildAgeBand,
 } from "@/lib/personal-path";
 
 const guides = getPublishedSteps();
@@ -146,6 +147,33 @@ describe("personal path", () => {
       "elder-care",
     );
     expect(ids(build(["move"]))).not.toContain("relocation");
+  });
+
+  it("uses child age bands only with explicit parenting context and combines multiple bands", () => {
+    const forAge = (childAges: ChildAgeBand[], stages = ["children"]) =>
+      buildPersonalPath(guides, { stages, excluded: [], childAges });
+    expect(ids(forAge(["preschool"]))).toEqual([
+      "register-child-school",
+      "child-savings-benefits",
+      "leisure-activities",
+    ]);
+    const teen = forAge(["teen"]);
+    expect(
+      teen.items.find(({ guide }) => guide.id === "child-savings-benefits")
+        ?.group,
+    ).toBe("direct");
+    expect(ids(teen)).toEqual([
+      "child-savings-benefits",
+      "leisure-activities",
+      "bar-bat-mitzvah",
+    ]);
+    expect(ids(forAge(["primary", "teen"]))).toEqual([
+      "register-child-school",
+      "child-savings-benefits",
+      "leisure-activities",
+      "bar-bat-mitzvah",
+    ]);
+    expect(ids(forAge(["teen"], []))).toEqual([]);
   });
 
   it("deduplicates a direct match and does not offer to hide it as an adjacent match", () => {
