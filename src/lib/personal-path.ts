@@ -32,6 +32,7 @@ type Stage = {
   id: string;
   label: string;
   sensitive?: boolean;
+  context?: true;
   direct: readonly Match[];
   adjacent?: readonly Match[];
 };
@@ -98,6 +99,7 @@ export const lifeStages: readonly Stage[] = [
   {
     id: "children",
     label: "יש לי ילדים",
+    context: true,
     direct: [
       {
         guideId: "register-child-school",
@@ -242,6 +244,28 @@ export const lifeStages: readonly Stage[] = [
     ],
   },
   {
+    id: "relocation",
+    label: "לקראת רילוקיישן",
+    direct: [
+      {
+        guideId: "relocation",
+        reason: "לקראת מעבר לחו״ל: מה כדאי להסדיר בישראל ובמדינת היעד.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "passport",
+        reason:
+          "אם צריך להוציא דרכון או לחדש אותו לפני המעבר, כאן אפשר לבדוק איך.",
+      },
+      {
+        guideId: "tax-refund",
+        reason:
+          "אם המעבר שינה את ההכנסה בישראל במהלך שנת המס, אפשר לבדוק אם יש מקום לבקש החזר.",
+      },
+    ],
+  },
+  {
     id: "work",
     label: "לקראת התחלת עבודה חדשה",
     direct: [
@@ -358,6 +382,25 @@ export const lifeStages: readonly Stage[] = [
         guideId: "end-of-life-planning",
         reason:
           "אם תרצו לתכנן מראש עבורכם או עבור אדם קרוב, המדריך מרכז עניינים רפואיים ומעשיים שאפשר להסדיר.",
+      },
+    ],
+  },
+  {
+    id: "elder-care",
+    label: "אני עוזר/ת להורה מבוגר שצריך תמיכה",
+    context: true,
+    sensitive: true,
+    direct: [
+      {
+        guideId: "elder-care",
+        reason: "אפשר לבדוק אפשרויות לעזרה בבית, גמלת סיעוד ותמיכה למשפחה.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "lasting-power-of-attorney",
+        reason:
+          "אם ההורה רוצה להיערך מראש למצב שבו לא יוכל לקבל החלטות, אפשר לקרוא על ייפוי כוח מתמשך.",
       },
     ],
   },
