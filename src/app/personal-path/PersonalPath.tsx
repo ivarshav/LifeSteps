@@ -7,259 +7,277 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import {
   buildPersonalPath,
-  type PathAnswers,
+  lifeStages,
   type PathGuide,
+  type RefinementId,
 } from "@/lib/personal-path";
 
-const emptyAnswers: PathAnswers = {
-  goal: "",
-  interest: "",
-  married: false,
-  completed: [],
-};
-const selectClasses =
-  "mt-2 min-h-11 w-full rounded-lg border border-[var(--gray-300)] bg-[var(--surface)] px-3 py-2 text-[var(--gray-900)]";
 const groups = [
-  ["now", "עכשיו"],
-  ["later", "לעיון בהמשך"],
-  ["completed", "כבר טופל"],
+  ["direct", "מדריכים לשלב שבחרת"],
+  ["adjacent", "מה עוד יכול להתאים"],
 ] as const;
 
-export function PersonalPath({
-  categories,
-  guides,
+function toggle<T>(items: readonly T[], item: T) {
+  return items.includes(item)
+    ? items.filter((value) => value !== item)
+    : [...items, item];
+}
+
+function Choice({
+  label,
+  checked,
+  onChange,
 }: {
-  categories: readonly { id: string; title: string }[];
-  guides: readonly PathGuide[];
+  label: string;
+  checked: boolean;
+  onChange: () => void;
 }) {
-  const [stage, setStage] = useState(0);
-  const [answers, setAnswers] = useState(emptyAnswers);
+  return (
+    <label
+      className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-[var(--gray-900)] hover:border-[var(--brand-300)] ${checked ? "border-[var(--brand-500)] bg-[var(--brand-50)]" : "border-[var(--gray-200)] bg-[var(--surface)]"}`}
+    >
+      <input
+        type="checkbox"
+        className="size-5 shrink-0 accent-[var(--brand-600)]"
+        checked={checked}
+        onChange={onChange}
+      />
+      {label}
+    </label>
+  );
+}
+
+export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
+  const [step, setStep] = useState<"events" | "refine" | "results">("events");
+  const [stages, setStages] = useState<string[]>([]);
+  const [excluded, setExcluded] = useState<RefinementId[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  const items = buildPersonalPath(guides, categories, answers);
+  const path = buildPersonalPath(guides, { stages, excluded });
 
   useEffect(() => {
     if (moved.current) heading.current?.focus();
-  }, [stage]);
+  }, [step]);
 
-  function move(next: number) {
+  function move(next: typeof step) {
     moved.current = true;
-    setStage(next);
+    setStep(next);
+  }
+
+  function changeStage(id: string) {
+    const next = toggle(stages, id);
+    const relevant = new Set(
+      buildPersonalPath(guides, { stages: next, excluded: [] }).refinements.map(
+        (item) => item.id,
+      ),
+    );
+    setStages(next);
+    setExcluded((previous) => previous.filter((id) => relevant.has(id)));
   }
 
   function reset() {
-    setAnswers(emptyAnswers);
-    move(0);
+    setStages([]);
+    setExcluded([]);
+    move("events");
   }
 
-  function skip() {
-    setAnswers((previous) => ({
-      ...previous,
-      ...(stage === 0
-        ? { goal: "" }
-        : stage === 1
-          ? { interest: "", married: false }
-          : { completed: [] }),
-    }));
-    move(stage + 1);
+  function renderStages(sensitive: boolean) {
+    return lifeStages
+      .filter((event) => Boolean(event.sensitive) === sensitive)
+      .map(({ id, label }) => (
+        <Choice
+          key={id}
+          label={label}
+          checked={stages.includes(id)}
+          onChange={() => changeStage(id)}
+        />
+      ));
   }
 
   return (
     <>
       <noscript>
-        כדי לבנות מסלול אישי צריך להפעיל JavaScript. החיפוש והקטגוריות זמינים גם
-        בלי למלא את השאלון.
+        כדי לבנות מסלול אישי צריך להפעיל JavaScript. אפשר לחפש במדריכים גם בלי
+        שאלון.
       </noscript>
       <Card className="p-4 sm:p-7">
-        <div className="mb-4">
-          {stage < 3 && (
-            <p className="mb-1 text-sm font-semibold text-[var(--brand-700)]">
-              שאלה {stage + 1} מתוך 3
-            </p>
-          )}
-          <h2
-            className="scroll-mt-[calc(var(--hdr-h)+1rem)] text-xl font-bold text-[var(--gray-900)]"
-            ref={heading}
-            tabIndex={-1}
-          >
+        <h2
+          className="scroll-mt-[calc(var(--hdr-h)+1rem)] text-xl font-bold text-[var(--gray-900)]"
+          ref={heading}
+          tabIndex={-1}
+        >
+          {
             {
-              [
-                "מה הביא אותך לכאן?",
-                "מה עוד רלוונטי כרגע?",
-                "במה כבר טיפלת?",
-                "המסלול שלך",
-              ][stage]
-            }
-          </h2>
-        </div>
-        {stage === 0 && (
-          <div>
-            <label className="font-semibold" htmlFor="path-goal">
-              נושא לטיפול עכשיו
-            </label>
-            <select
-              className={selectClasses}
-              id="path-goal"
-              value={answers.goal}
-              onChange={(event) =>
-                setAnswers({ ...answers, goal: event.target.value })
-              }
-            >
-              <option value="">בחירת מדריך לפי נושא (לא חובה)</option>
-              {categories.map((category) => (
-                <optgroup key={category.id} label={category.title}>
-                  {guides
-                    .filter((guide) => guide.categoryId === category.id)
-                    .map((guide) => (
-                      <option key={guide.id} value={guide.id}>
-                        {guide.title}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            <p className="mt-2 text-sm text-[var(--gray-600)]">
-              המדריך שייבחר יופיע בראש המסלול.
-            </p>
-          </div>
-        )}
-        {stage === 1 && (
-          <div>
-            <label className="font-semibold" htmlFor="path-interest">
-              תחום נוסף לעיון
-            </label>
-            <select
-              className={selectClasses}
-              id="path-interest"
-              value={answers.interest}
-              onChange={(event) =>
-                setAnswers({ ...answers, interest: event.target.value })
-              }
-            >
-              <option value="">בלי תחום נוסף</option>
-              {categories.map(({ id, title }) => (
-                <option key={id} value={id}>
-                  {title}
-                </option>
-              ))}
-            </select>
-            {answers.interest === "family" && (
-              <label className="mt-3 flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-[var(--brand-600)]"
-                  checked={answers.married}
-                  onChange={(event) =>
-                    setAnswers({ ...answers, married: event.target.checked })
-                  }
-                />
-                כבר התחתנתי, אין צורך להציע מדריך לנישואין
-              </label>
-            )}
-          </div>
-        )}
-        {stage === 2 &&
-          (items.length ? (
-            <fieldset>
-              <legend className="mb-2 text-sm text-[var(--gray-700)]">
-                אפשר לסמן מדריכים שלא צריך להציע שוב.
+              events: "מה קורה בחיים שלך עכשיו או בקרוב?",
+              refine: "מה לא צריך להציע לך?",
+              results: "המסלול שלך",
+            }[step]
+          }
+        </h2>
+        {step === "events" && (
+          <>
+            <fieldset className="mt-2">
+              <legend className="mb-3 text-sm text-[var(--gray-700)]">
+                אפשר לבחור כמה שלבים, או לדלג.
               </legend>
-              {items.map(({ guide }) => (
-                <label
-                  className="flex min-h-11 items-center gap-2 border-b border-[var(--gray-200)] py-2"
-                  key={guide.id}
-                >
-                  <input
-                    type="checkbox"
-                    className="size-5 shrink-0 accent-[var(--brand-600)]"
-                    checked={answers.completed.includes(guide.id)}
-                    onChange={(event) =>
-                      setAnswers({
-                        ...answers,
-                        completed: event.target.checked
-                          ? [...answers.completed, guide.id]
-                          : answers.completed.filter((id) => id !== guide.id),
-                      })
-                    }
-                  />
-                  {guide.title}
-                </label>
-              ))}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {renderStages(false)}
+              </div>
             </fieldset>
-          ) : (
-            <p>עדיין לא נבחר נושא או תחום שאפשר להציע עבורו מדריכים.</p>
-          ))}
-        {stage === 3 &&
-          (items.length ? (
-            <>
-              <p className="text-sm text-[var(--gray-600)]">
-                זה סדר לעיון לפי הבחירות שלך, לא קביעה של מה דחוף. מועדים ותנאים
-                מופיעים במדריכים.
+            <details
+              className="mt-3"
+              open={
+                lifeStages.some(
+                  ({ id, sensitive }) => sensitive && stages.includes(id),
+                ) || undefined
+              }
+            >
+              <summary className="w-fit cursor-pointer py-2 text-sm font-semibold text-[var(--gray-700)]">
+                מצבי חיים אישיים נוספים (לא חובה)
+              </summary>
+              <div className="mt-1 grid gap-2 sm:grid-cols-2">
+                {renderStages(true)}
+              </div>
+            </details>
+          </>
+        )}
+        {step === "refine" && (
+          <fieldset className="mt-2">
+            <legend className="mb-3 text-sm text-[var(--gray-700)]">
+              לפי השלבים שבחרת, יש כמה דברים שאולי כבר לא רלוונטיים.
+            </legend>
+            <div className="grid gap-2">
+              {path.refinements.map(({ id, label }) => (
+                <Choice
+                  key={id}
+                  label={label}
+                  checked={excluded.includes(id)}
+                  onChange={() => setExcluded(toggle(excluded, id))}
+                />
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {step === "results" && (
+          <>
+            {stages.length === 0 && (
+              <p className="mt-2">
+                לא נבחר שלב חיים. אפשר לערוך את הבחירה או לחפש בכל המדריכים.
               </p>
-              {groups.map(([group, label]) => {
-                const entries = items.filter((item) => item.group === group);
-                if (!entries.length) return null;
-                return (
-                  <section
-                    aria-labelledby={`path-${group}`}
-                    key={group}
-                    className="mt-5"
+            )}
+            {path.items.length > 0 && (
+              <p className="mt-2 text-sm text-[var(--gray-700)]">
+                אלה הצעות לקריאה לפי מה שבחרת. אין כאן דרישות, מועדים או קביעה
+                של זכאות.
+              </p>
+            )}
+            {path.unmatched.length > 0 && (
+              <div className="mt-3 rounded-lg border border-[var(--gray-200)] bg-[var(--bg)] px-3 py-2 text-sm">
+                אין כרגע מדריך ישיר למסלול עבור:{" "}
+                {path.unmatched.map(({ label }) => label).join(", ")}. אפשר לחפש
+                בכל המדריכים.
+              </div>
+            )}
+            {groups.map(([group, label]) => {
+              const entries = path.items.filter((item) => item.group === group);
+              if (!entries.length) return null;
+              return (
+                <section
+                  aria-labelledby={`path-${group}`}
+                  key={group}
+                  className="mt-5"
+                >
+                  <h3
+                    id={`path-${group}`}
+                    className="text-lg font-bold text-[var(--gray-900)]"
                   >
-                    <h3
-                      id={`path-${group}`}
-                      className="text-lg font-bold text-[var(--gray-900)]"
-                    >
-                      {label}
-                    </h3>
-                    <ul className="mt-2 grid gap-2">
-                      {entries.map(({ guide, reason }) => (
-                        <li
-                          key={guide.id}
-                          className="rounded-lg border border-[var(--gray-200)] bg-[var(--bg)] px-4 py-3"
+                    {label}
+                  </h3>
+                  <ul className="mt-2 grid gap-2">
+                    {entries.map(({ guide, reason }) => (
+                      <li
+                        key={guide.id}
+                        className="rounded-lg border border-[var(--gray-200)] bg-[var(--bg)] px-4 py-3"
+                      >
+                        <Link
+                          prefetch={false}
+                          href={`/steps/${guide.id}/`}
+                          className="font-semibold underline"
                         >
-                          <Link
-                            prefetch={false}
-                            href={`/steps/${guide.id}/`}
-                            className="font-semibold underline"
-                          >
-                            {guide.title}
-                          </Link>
-                          <p className="mt-1 text-sm text-[var(--gray-700)]">
-                            {reason}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </>
-          ) : (
-            <p>לא נבחרו נושאים למסלול. אפשר להתחיל שוב או לחפש בכל המדריכים.</p>
-          ))}
+                          {guide.title}
+                        </Link>
+                        <p className="mt-1 text-sm text-[var(--gray-700)]">
+                          {reason}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </>
+        )}
         <div className="mt-5 flex flex-wrap gap-2">
-          {stage < 3 ? (
+          {step === "events" && (
             <>
-              <Button className="min-h-11" onClick={() => move(stage + 1)}>
-                {stage === 2 ? "הצגת המסלול" : "המשך"}
+              <Button
+                className="min-h-11"
+                onClick={() =>
+                  move(path.refinements.length ? "refine" : "results")
+                }
+              >
+                {path.refinements.length ? "המשך" : "הצגת המסלול"}
               </Button>
-              <Button className="min-h-11" variant="secondary" onClick={skip}>
+              <Button
+                className="min-h-11"
+                variant="secondary"
+                onClick={() => {
+                  setStages([]);
+                  setExcluded([]);
+                  move("results");
+                }}
+              >
                 דילוג על השאלה
               </Button>
             </>
-          ) : (
-            <Button className="min-h-11" variant="secondary" onClick={reset}>
-              ניקוי תשובות והתחלה מחדש
-            </Button>
           )}
-          {stage > 0 && (
-            <Button
-              className="min-h-11"
-              variant="ghost"
-              onClick={() => move(stage - 1)}
-            >
-              {stage === 3 ? "עריכת תשובות" : "חזרה"}
-            </Button>
+          {step === "refine" && (
+            <>
+              <Button className="min-h-11" onClick={() => move("results")}>
+                הצגת המסלול
+              </Button>
+              <Button
+                className="min-h-11"
+                variant="secondary"
+                onClick={() => {
+                  setExcluded([]);
+                  move("results");
+                }}
+              >
+                דילוג על השאלה
+              </Button>
+              <Button
+                className="min-h-11"
+                variant="ghost"
+                onClick={() => move("events")}
+              >
+                חזרה
+              </Button>
+            </>
+          )}
+          {step === "results" && (
+            <>
+              <Button
+                className="min-h-11"
+                variant="secondary"
+                onClick={() => move("events")}
+              >
+                עריכת תשובות
+              </Button>
+              <Button className="min-h-11" variant="ghost" onClick={reset}>
+                ניקוי תשובות והתחלה מחדש
+              </Button>
+            </>
           )}
         </div>
       </Card>
