@@ -1,4 +1,4 @@
-export type PathGuide = { id: string; title: string };
+export type PathGuide = { id: string; title: string; nid: number };
 
 type Match = { guideId: string; reason: string; unless?: RefinementId };
 type Stage = {
@@ -28,6 +28,17 @@ export const lifeStages: readonly Stage[] = [
         reason: "לקראת החתונה: רישום, מסמכים ותעודת נישואין.",
       },
     ],
+    adjacent: [
+      {
+        guideId: "change-name",
+        reason:
+          "אם בוחרים לשנות שם משפחה אחרי החתונה, כך מעדכנים מסמכים וחשבונות.",
+      },
+      {
+        guideId: "open-bank-account",
+        reason: "אם שוקלים לפתוח חשבון משותף, אפשר לבדוק מה להשוות לפני פתיחה.",
+      },
+    ],
   },
   {
     id: "birth",
@@ -42,6 +53,11 @@ export const lifeStages: readonly Stage[] = [
       {
         guideId: "child-savings-benefits",
         reason: "אחרי הלידה אפשר לבדוק קצבאות ואת תוכנית חיסכון לכל ילד.",
+      },
+      {
+        guideId: "register-child-school",
+        reason:
+          "אם מתכננים מעון בהמשך, המדריך עוזר להבין מה להכין לקראת רישום.",
       },
     ],
   },
@@ -60,6 +76,11 @@ export const lifeStages: readonly Stage[] = [
         reason:
           "אם רוצים להוציא רישיון לפני הגיוס, המדריך מסביר איך להתחיל. רישיון אינו דרישה במסלול הזה.",
         unless: "licensed",
+      },
+      {
+        guideId: "open-bank-account",
+        reason:
+          "אם אין לך חשבון לקבלת תשלומים בזמן השירות, אפשר לבדוק איך פותחים אחד ומשווים עמלות.",
       },
     ],
   },
@@ -85,6 +106,11 @@ export const lifeStages: readonly Stage[] = [
           "אם מתכננים לשכור דירה אחרי השחרור, כדאי לדעת מה לבדוק לפני חתימה.",
         unless: "rent",
       },
+      {
+        guideId: "job-search",
+        reason:
+          "אם מחפשים עבודה אזרחית אחרי השחרור, המדריך עוזר לברר זכויות ולבדוק הצעת עבודה.",
+      },
     ],
   },
   {
@@ -96,6 +122,18 @@ export const lifeStages: readonly Stage[] = [
         reason: "לקראת הפרישה: מה לבדוק לגבי פנסיה, קצבאות ומס.",
       },
     ],
+    adjacent: [
+      {
+        guideId: "pension-transfer",
+        reason:
+          "אפשר למפות את החסכונות והכיסויים הפנסיוניים לפני החלטה. ניוד אינו צעד נדרש.",
+      },
+      {
+        guideId: "tax-refund",
+        reason:
+          "אם ההכנסה השתנתה במהלך שנת הפרישה, אפשר לבדוק אם יש מקום לבקש החזר מס.",
+      },
+    ],
   },
   {
     id: "study",
@@ -104,6 +142,19 @@ export const lifeStages: readonly Stage[] = [
       {
         guideId: "academic-studies",
         reason: "לקראת לימודים: בחירת מסלול, הרשמה ומימון.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "rent-apartment",
+        reason:
+          "אם שוכרים דירה ליד מוסד הלימודים, כדאי לבדוק את החוזה ואת הוצאות הכניסה מראש.",
+        unless: "rent",
+      },
+      {
+        guideId: "career-development",
+        reason:
+          "אם שוקלים הכשרה מקצועית כחלופה לתואר, המדריך מסביר איך לבדוק הכרה ומימון.",
       },
     ],
   },
@@ -123,6 +174,11 @@ export const lifeStages: readonly Stage[] = [
           "אם הדירה הבאה תהיה בשכירות, המדריך עוזר לבדוק את החוזה והעלויות.",
         unless: "rent",
       },
+      {
+        guideId: "buy-apartment",
+        reason:
+          "אם המעבר כרוך בקנייה של דירה יד שנייה, אפשר לבדוק מה עושים לפני חתימה.",
+      },
     ],
   },
   {
@@ -132,6 +188,40 @@ export const lifeStages: readonly Stage[] = [
       {
         guideId: "start-new-job",
         reason: "לקראת עבודה חדשה: מה להכין ליום הראשון ומה לבדוק בתלוש.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "pension-transfer",
+        reason:
+          "במעבר עבודה כדאי להבין מה קורה לרצף הכיסויים. אין צורך להעביר קרן כדי להשתמש במדריך.",
+      },
+      {
+        guideId: "study-fund",
+        reason:
+          "אם מקום העבודה החדש מציע קרן השתלמות, כדאי לבדוק זכאות והפקדות.",
+      },
+    ],
+  },
+  {
+    id: "career",
+    label: "חיפוש עבודה או פיתוח קריירה",
+    direct: [
+      {
+        guideId: "job-search",
+        reason: "אם מחפשים עבודה: זכויות בזמן החיפוש, ראיונות ובדיקת הצעה.",
+      },
+      {
+        guideId: "career-development",
+        reason:
+          "אם מתכננים להתפתח במקצוע: בחירת הכשרה, הכרה בתעודה ואפשרויות מימון.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "start-new-job",
+        reason:
+          "אם מצאת עבודה, אפשר להתכונן ליום הראשון ולבדוק מסמכים, שכר ופנסיה.",
       },
     ],
   },
