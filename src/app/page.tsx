@@ -83,6 +83,7 @@ export default function HomePage() {
                     key={task.id}
                   >
                     <span
+                      aria-hidden="true"
                       className={`grid size-5 place-items-center rounded-md border ${
                         index < 3
                           ? "border-[var(--accent-500)] bg-[var(--accent-500)] text-white"
@@ -130,14 +131,14 @@ export default function HomePage() {
         </Container>
       </section>
 
-      <section className="py-8" id="categories">
+      <section className="scroll-mt-[var(--hdr-h)] py-8" id="categories">
         <Container>
           <div className="mb-5">
             <h2 className="text-2xl font-semibold text-[var(--gray-900)]">
               כל הקטגוריות
             </h2>
             <p className="mt-1 text-[var(--gray-500)]">
-              {categories.length.toLocaleString("he-IL")} תחומי חיים, מתוכן אפשר
+              {categories.length.toLocaleString("he-IL")} תחומי חיים, שמהם אפשר
               להגיע לכל צעד בשתי לחיצות.
             </p>
           </div>
@@ -200,7 +201,7 @@ export default function HomePage() {
               <Card className="relative p-5 ps-20" key={title}>
                 <span
                   aria-hidden="true"
-                  className="top-5 start-5 absolute grid size-11 place-items-center rounded-full bg-[var(--brand-500)] text-lg font-bold text-white"
+                  className="absolute start-5 top-5 grid size-11 place-items-center rounded-full bg-[var(--brand-500)] text-lg font-bold text-white"
                 >
                   {index + 1}
                 </span>

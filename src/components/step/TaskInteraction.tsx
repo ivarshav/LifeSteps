@@ -35,7 +35,7 @@ export function TaskInteraction({
       <div className="flex min-h-16 items-start gap-3 p-4 pe-14">
         <TaskCheckbox taskId={taskId} titleId={titleId} />
         <span
-          className="task-title min-w-0 flex-1 font-medium text-[var(--gray-800)] transition-[color,opacity,text-decoration-color]"
+          className="task-title min-w-0 flex-1 scroll-mt-56 font-medium text-[var(--gray-800)] transition-[color,opacity,text-decoration-color]"
           id={titleId}
         >
           {title}

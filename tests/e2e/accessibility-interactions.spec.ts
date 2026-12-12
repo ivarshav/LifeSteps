@@ -41,11 +41,40 @@ test("step controls support keyboard progress and an escapable reset dialog", as
   await reset.focus();
   await reset.press("Enter");
   await expect(page.getByRole("alertdialog")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "סגירת חלון" }),
-  ).toBeFocused();
+  await expect(page.getByRole("button", { name: "סגירת חלון" })).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alertdialog")).not.toBeVisible();
   await expect(reset).toBeFocused();
+});
+
+test("the mobile categories link closes the menu and reveals the heading", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  const menu = page.locator('summary[aria-label="פתיחת תפריט"]');
+  await menu.click();
+  await page
+    .getByRole("navigation", { name: "ניווט לנייד" })
+    .getByRole("link", { name: "קטגוריות" })
+    .click();
+  await expect(page).toHaveURL(/#categories$/);
+  await expect(
+    page.getByRole("navigation", { name: "ניווט לנייד" }),
+  ).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const heading = document.querySelector("#categories h2");
+        const header = document.querySelector("header");
+        if (!heading || !header) return false;
+        const top = heading.getBoundingClientRect().top;
+        return (
+          top >= header.getBoundingClientRect().bottom &&
+          top < window.innerHeight
+        );
+      }),
+    )
+    .toBe(true);
 });
