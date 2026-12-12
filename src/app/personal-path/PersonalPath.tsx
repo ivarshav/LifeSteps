@@ -11,6 +11,7 @@ import {
   type PathGuide,
   type RefinementId,
 } from "@/lib/personal-path";
+import { saveList } from "@/lib/saved-lists";
 
 const groups = [
   ["direct", "מדריכים לשלב שבחרת"],
@@ -51,9 +52,32 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
   const [step, setStep] = useState<"events" | "refine" | "results">("events");
   const [stages, setStages] = useState<string[]>([]);
   const [excluded, setExcluded] = useState<RefinementId[]>([]);
+  const [picked, setPicked] = useState<number[]>([]);
+  const [query, setQuery] = useState("");
+  const [saveStatus, setSaveStatus] = useState<"saved" | "error" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const path = buildPersonalPath(guides, { stages, excluded });
+
+  const suggested = new Set(path.items.map(({ guide }) => guide.nid));
+  const words = query
+    .trim()
+    .toLocaleLowerCase("he")
+    .split(/\s+/)
+    .filter(Boolean);
+  const found = words.length
+    ? guides.filter(
+        (guide) =>
+          !suggested.has(guide.nid) &&
+          words.every((word) =>
+            guide.title.toLocaleLowerCase("he").includes(word),
+          ),
+      )
+    : [];
+  const manualPicks = picked.flatMap((nid) => {
+    const guide = guides.find((item) => item.nid === nid);
+    return guide && !suggested.has(nid) ? [guide] : [];
+  });
 
   useEffect(() => {
     if (moved.current) heading.current?.focus();
@@ -62,6 +86,44 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
   function move(next: typeof step) {
     moved.current = true;
     setStep(next);
+  }
+
+  function showResults(resetAnswers: "all" | "exclusions" | null = null) {
+    const results =
+      resetAnswers === "all"
+        ? []
+        : resetAnswers === "exclusions"
+          ? buildPersonalPath(guides, { stages, excluded: [] }).items
+          : path.items;
+    if (resetAnswers === "all") setStages([]);
+    if (resetAnswers) setExcluded([]);
+    setPicked(
+      results
+        .filter(({ group }) => group === "direct")
+        .map(({ guide }) => guide.nid),
+    );
+    setQuery("");
+    setSaveStatus(null);
+    move("results");
+  }
+
+  function pick(nid: number) {
+    setPicked((previous) => toggle(previous, nid));
+    setSaveStatus(null);
+  }
+
+  function createList() {
+    if (!picked.length) return;
+    const ordered = [
+      ...path.items.map(({ guide }) => guide.nid),
+      ...manualPicks.map(({ nid }) => nid),
+    ];
+    const saved = saveList({
+      v: 1,
+      t: "המסלול האישי שלי",
+      s: ordered.filter((nid) => picked.includes(nid)).map((nid) => [nid, []]),
+    });
+    setSaveStatus(saved ? "saved" : "error");
   }
 
   function changeStage(id: string) {
@@ -162,20 +224,20 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
           <>
             {stages.length === 0 && (
               <p className="mt-2">
-                לא נבחר שלב חיים. אפשר לערוך את הבחירה או לחפש בכל המדריכים.
+                לא נבחר שלב חיים. אפשר לחפש מדריכים ולהרכיב רשימה בעצמך.
               </p>
             )}
             {path.items.length > 0 && (
               <p className="mt-2 text-sm text-[var(--gray-700)]">
                 אלה הצעות לקריאה לפי מה שבחרת. אין כאן דרישות, מועדים או קביעה
-                של זכאות.
+                של זכאות. אפשר לבחור מה ייכנס לרשימה שלך.
               </p>
             )}
             {path.unmatched.length > 0 && (
               <div className="mt-3 rounded-lg border border-[var(--gray-200)] bg-[var(--bg)] px-3 py-2 text-sm">
                 אין כרגע מדריך ישיר למסלול עבור:{" "}
-                {path.unmatched.map(({ label }) => label).join(", ")}. אפשר לחפש
-                בכל המדריכים.
+                {path.unmatched.map(({ label }) => label).join(", ")}. אפשר
+                לבחור מדריכים בחיפוש למטה במקום לקבל הצעות לא קשורות.
               </div>
             )}
             {groups.map(([group, label]) => {
@@ -209,12 +271,128 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
                         <p className="mt-1 text-sm text-[var(--gray-700)]">
                           {reason}
                         </p>
+                        <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={picked.includes(guide.nid)}
+                            onChange={() => pick(guide.nid)}
+                            aria-label={`לכלול ברשימה: ${guide.title}`}
+                            className="size-5 accent-[var(--brand-600)]"
+                          />
+                          לכלול ברשימה
+                        </label>
                       </li>
                     ))}
                   </ul>
                 </section>
               );
             })}
+            <section
+              aria-labelledby="path-manual"
+              className="mt-5 border-t border-[var(--gray-200)] pt-4"
+            >
+              <h3
+                id="path-manual"
+                className="text-lg font-bold text-[var(--gray-900)]"
+              >
+                {path.items.length
+                  ? "הוספת מדריכים לרשימה"
+                  : "בחירת מדריכים לרשימה"}
+              </h3>
+              <label
+                htmlFor="path-guide-search"
+                className="mt-2 block text-sm text-[var(--gray-700)]"
+              >
+                חיפוש מדריך להוספה
+              </label>
+              <input
+                id="path-guide-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.currentTarget.value)}
+                className="mt-1 min-h-11 w-full rounded-lg border border-[var(--gray-300)] bg-[var(--surface)] px-3"
+              />
+              {words.length > 0 &&
+                (found.length ? (
+                  <ul className="mt-2 grid gap-1">
+                    {found.slice(0, 8).map((guide) => (
+                      <li key={guide.id}>
+                        <Choice
+                          label={`לכלול ברשימה: ${guide.title}`}
+                          checked={picked.includes(guide.nid)}
+                          onChange={() => pick(guide.nid)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-[var(--gray-700)]">
+                    לא נמצאו מדריכים נוספים בשם הזה. אפשר לנסות מילה אחרת או
+                    לעיין בקטגוריות.
+                  </p>
+                ))}
+              {manualPicks.length > 0 && (
+                <ul
+                  aria-label="מדריכים שבחרת בחיפוש"
+                  className="mt-3 grid gap-1"
+                >
+                  {manualPicks.map((guide) => (
+                    <li
+                      key={guide.id}
+                      className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                    >
+                      <span>{guide.title}</span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => pick(guide.nid)}
+                        aria-label={`הסרת ${guide.title} מהרשימה`}
+                      >
+                        הסרה
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <div className="mt-5 border-t border-[var(--gray-200)] pt-4">
+              <p className="text-sm text-[var(--gray-700)]">
+                נבחרו {picked.length} מדריכים. הרשימה נשמרת רק בדפדפן הזה.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  onClick={createList}
+                  disabled={picked.length === 0 || saveStatus === "saved"}
+                  className="min-h-11"
+                >
+                  יצירת מסלול אישי
+                </Button>
+                {saveStatus === "saved" && (
+                  <Button asChild variant="secondary" className="min-h-11">
+                    <Link prefetch={false} href="/saved/">
+                      לרשימות ששמרתי
+                    </Link>
+                  </Button>
+                )}
+              </div>
+              {saveStatus === "saved" && (
+                <p
+                  role="status"
+                  className="mt-2 text-sm font-semibold text-[var(--accent-700)]"
+                >
+                  המסלול נשמר ברשימות שלך.
+                </p>
+              )}
+              {saveStatus === "error" && (
+                <p
+                  role="alert"
+                  className="mt-2 text-sm text-[var(--danger-500)]"
+                >
+                  לא הצלחנו לשמור את המסלול. כדאי לבדוק שאחסון הדפדפן זמין
+                  ולנסות שוב.
+                </p>
+              )}
+            </div>
           </>
         )}
         <div className="mt-5 flex flex-wrap gap-2">
@@ -223,7 +401,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
               <Button
                 className="min-h-11"
                 onClick={() =>
-                  move(path.refinements.length ? "refine" : "results")
+                  path.refinements.length ? move("refine") : showResults()
                 }
               >
                 {path.refinements.length ? "המשך" : "הצגת המסלול"}
@@ -231,11 +409,7 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
               <Button
                 className="min-h-11"
                 variant="secondary"
-                onClick={() => {
-                  setStages([]);
-                  setExcluded([]);
-                  move("results");
-                }}
+                onClick={() => showResults("all")}
               >
                 דילוג על השאלה
               </Button>
@@ -243,16 +417,13 @@ export function PersonalPath({ guides }: { guides: readonly PathGuide[] }) {
           )}
           {step === "refine" && (
             <>
-              <Button className="min-h-11" onClick={() => move("results")}>
+              <Button className="min-h-11" onClick={() => showResults()}>
                 הצגת המסלול
               </Button>
               <Button
                 className="min-h-11"
                 variant="secondary"
-                onClick={() => {
-                  setExcluded([]);
-                  move("results");
-                }}
+                onClick={() => showResults("exclusions")}
               >
                 דילוג על השאלה
               </Button>
