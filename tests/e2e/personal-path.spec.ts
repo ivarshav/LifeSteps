@@ -82,6 +82,7 @@ test("infers post-discharge studies and rent and pre-enlistment license; answers
     "get-drivers-license",
     "academic-studies",
     "rent-apartment",
+    "job-search",
   ]) {
     await expect(
       page
@@ -127,4 +128,73 @@ test("labels unmatched events and requires explicit choice for sensitive events"
   await expect(page.locator('a[href="/steps/divorce/"]')).toBeVisible();
   await page.getByRole("button", { name: "ניקוי תשובות והתחלה מחדש" }).click();
   await expect(page.getByText("לקראת פרידה או גירושין")).toBeHidden();
+});
+
+test("builds and reopens a personal list with chosen career guides only", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/personal-path/");
+  await page
+    .getByRole("checkbox", { name: "חיפוש עבודה או פיתוח קריירה" })
+    .check();
+  await page.getByRole("button", { name: showPath }).click();
+  const job = page.getByRole("checkbox", { name: "לכלול ברשימה: חיפוש עבודה" });
+  const career = page.getByRole("checkbox", {
+    name: "לכלול ברשימה: פיתוח קריירה",
+  });
+  const newJob = page.getByRole("checkbox", {
+    name: "לכלול ברשימה: תחילת העסקה",
+  });
+  await expect(job).toBeChecked();
+  await expect(career).toBeChecked();
+  await expect(newJob).not.toBeChecked();
+  await career.uncheck();
+  await newJob.check();
+  await page.getByRole("button", { name: "יצירת מסלול אישי" }).click();
+  await expect(page.getByRole("status")).toContainText("המסלול נשמר");
+  await page.getByRole("link", { name: "לרשימות ששמרתי" }).click();
+  await expect(page).toHaveURL(/\/saved\/$/);
+  await expect(
+    page.getByRole("heading", { name: "המסלול האישי שלי" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "המסלול האישי שלי" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "פתיחת הרשימה" }).click();
+  await expect(
+    page.getByRole("heading", { name: "חיפוש עבודה", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "תחילת העסקה", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "פיתוח קריירה", exact: true }),
+  ).toHaveCount(0);
+  await page.goto("/personal-path/");
+  await expect(
+    page.getByRole("checkbox", { name: "חיפוש עבודה או פיתוח קריירה" }),
+  ).not.toBeChecked();
+});
+
+test("an unmatched choice offers manual guide selection, not invented matches", async ({
+  page,
+}) => {
+  await page.goto("/personal-path/");
+  await page.getByRole("checkbox", { name: /שלב אחר/ }).check();
+  await page.getByRole("button", { name: showPath }).click();
+  await expect(page.getByText(/אין כרגע מדריך ישיר/)).toBeVisible();
+  await expect(page.getByRole("region", { name: adjacent })).toHaveCount(0);
+  const create = page.getByRole("button", { name: "יצירת מסלול אישי" });
+  await expect(create).toBeDisabled();
+  const search = page.getByRole("searchbox", { name: "חיפוש מדריך להוספה" });
+  await search.fill("רילוקיישן");
+  await page.getByRole("checkbox", { name: "לכלול ברשימה: רילוקיישן" }).check();
+  await search.clear();
+  await expect(
+    page.getByRole("list", { name: "מדריכים שבחרת בחיפוש" }),
+  ).toContainText("רילוקיישן");
+  await create.click();
+  await expect(page.getByRole("status")).toContainText("המסלול נשמר");
 });
