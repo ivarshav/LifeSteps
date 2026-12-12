@@ -143,8 +143,39 @@ test("labels unmatched events and requires explicit choice for sensitive events"
   await page.getByRole("button", { name: showPath }).click();
   await expect(page.getByText(/אין כרגע מדריך ישיר/)).toBeVisible();
   await expect(page.locator('a[href="/steps/divorce/"]')).toBeVisible();
+  for (const name of ["צוואה", "ייפוי כוח מתמשך", "שינוי שם"]) {
+    const option = page.getByRole("checkbox", {
+      name: `לכלול ברשימה: ${name}`,
+      exact: true,
+    });
+    await expect(option).toBeVisible();
+    await expect(option).not.toBeChecked();
+  }
   await page.getByRole("button", { name: "ניקוי תשובות והתחלה מחדש" }).click();
   await expect(page.getByText("לקראת פרידה או גירושין")).toBeHidden();
+});
+
+test("bereavement shows practical steps first and future planning as optional", async ({
+  page,
+}) => {
+  await page.goto("/personal-path/");
+  await page.getByText(/מצבי חיים אישיים נוספים/).click();
+  await page.getByRole("checkbox", { name: "אחרי פטירה של אדם קרוב" }).check();
+  await page.getByRole("button", { name: showPath }).click();
+  await expect(
+    page.getByRole("checkbox", { name: "לכלול ברשימה: פטירה של קרוב" }),
+  ).toBeChecked();
+  for (const name of [
+    "צוואה",
+    "ייפוי כוח מתמשך",
+    "תכנון סוף חיים וטיפול בעניינים מעשיים",
+  ]) {
+    const option = page
+      .getByRole("region", { name: adjacent })
+      .getByRole("checkbox", { name: `לכלול ברשימה: ${name}`, exact: true });
+    await expect(option).toBeVisible();
+    await expect(option).not.toBeChecked();
+  }
 });
 
 test("builds and reopens a personal list with chosen career guides only", async ({
@@ -237,7 +268,12 @@ test("shows saved personal paths with edit, delete and create-another", async ({
     page.getByRole("link", { name: "המסלול האישי שלי", exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "יצירת מסלול נוסף" }).click();
+  await expect(
+    page.getByRole("heading", { name: "יצירת מסלול נוסף" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "יצירת מסלול נוסף" }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("checkbox", { name: "חיפוש עבודה או פיתוח קריירה" }),
   ).not.toBeChecked();
