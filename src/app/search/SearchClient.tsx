@@ -88,7 +88,7 @@ export function SearchClient() {
           : failed
             ? "לא הצלחנו לטעון את החיפוש."
             : hasQuery
-              ? `מוצגים ${results.length.toLocaleString("he-IL")} צעדים`
+              ? `נמצאו ${results.length.toLocaleString("he-IL")} צעדים`
               : "החיפוש כולל גם כותרות של משימות בתוך הצעדים."}
       </p>
       {failed ? (
