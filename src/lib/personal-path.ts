@@ -1,5 +1,12 @@
 export type PathGuide = { id: string; title: string; nid: number };
 
+export const childAgeBands = [
+  { id: "preschool", label: "מעון או גן" },
+  { id: "primary", label: "יסודי" },
+  { id: "teen", label: "נוער" },
+] as const;
+export type ChildAgeBand = (typeof childAgeBands)[number]["id"];
+
 export const PERSONAL_PATH_TITLE = "המסלול האישי שלי";
 
 export function isPersonalPathTitle(title: string | undefined): boolean {
@@ -27,6 +34,8 @@ type Match = {
   reason: string;
   unless?: RefinementId;
   explicitSensitiveMatch?: true;
+  childAges?: readonly ChildAgeBand[];
+  onlyWithChildAge?: true;
 };
 type Stage = {
   id: string;
@@ -103,7 +112,15 @@ export const lifeStages: readonly Stage[] = [
     direct: [
       {
         guideId: "register-child-school",
+        childAges: ["preschool", "primary"],
         reason: "מידע על רישום למעון, לגן ולבית ספר, לפי הגיל והמסגרת.",
+      },
+      {
+        guideId: "child-savings-benefits",
+        childAges: ["teen"],
+        onlyWithChildAge: true,
+        reason:
+          "לקראת גיל 18, אפשר לבדוק מה קורה לחיסכון ומתי ניתן למשוך אותו.",
       },
     ],
     adjacent: [
@@ -118,6 +135,7 @@ export const lifeStages: readonly Stage[] = [
       },
       {
         guideId: "bar-bat-mitzvah",
+        childAges: ["teen"],
         reason:
           "אם הילד או הילדה מתקרבים לגיל מצוות, כדאי לבדוק מה צריך להכין.",
       },
@@ -435,6 +453,7 @@ export type PathItem = {
 type PathAnswers = {
   stages: readonly string[];
   excluded: readonly RefinementId[];
+  childAges?: readonly ChildAgeBand[];
 };
 
 export function buildPersonalPath(
@@ -445,9 +464,16 @@ export function buildPersonalPath(
   const stages = lifeStages.filter(({ id }) => answers.stages.includes(id));
   const items = new Map<string, PathItem>();
   const unmatched: Stage[] = [];
+  const ages = answers.childAges ?? [];
+  const ageMatches = (match: Match) =>
+    ages.length === 0
+      ? !match.onlyWithChildAge
+      : !match.childAges || match.childAges.some((age) => ages.includes(age));
   for (const stage of stages) {
     let hasDirect = false;
-    for (const { guideId, reason } of stage.direct) {
+    for (const match of stage.direct) {
+      if (!ageMatches(match)) continue;
+      const { guideId, reason } = match;
       const guide = catalog.get(guideId);
       if (
         !guide ||
@@ -464,12 +490,9 @@ export function buildPersonalPath(
   }
   const relevantRefinements = new Set<RefinementId>();
   for (const stage of stages) {
-    for (const {
-      guideId,
-      reason,
-      unless,
-      explicitSensitiveMatch,
-    } of stage.adjacent ?? []) {
+    for (const match of stage.adjacent ?? []) {
+      if (!ageMatches(match)) continue;
+      const { guideId, reason, unless, explicitSensitiveMatch } = match;
       const guide = catalog.get(guideId);
       if (
         !guide ||
