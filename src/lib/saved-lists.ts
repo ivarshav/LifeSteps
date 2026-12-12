@@ -7,6 +7,7 @@ type StoredList = {
   id: string;
   payload: string;
   savedAt: string;
+  kind?: "personal-path";
 };
 
 export type SavedList = StoredList & {
@@ -64,9 +65,14 @@ export function isListSaved(selection: ShareSelection): boolean {
   return getSavedLists().some((list) => list.payload === payload);
 }
 
-export function saveList(selection: ShareSelection): SavedList | null {
+export function saveList(
+  selection: ShareSelection,
+  kind?: StoredList["kind"],
+): SavedList | null {
   const payload = encodeShare(selection);
-  const existing = getSavedLists().find((list) => list.payload === payload);
+  const existing = getSavedLists().find(
+    (list) => list.payload === payload && (!kind || kind === list.kind),
+  );
   if (existing) return existing;
 
   const saved: SavedList = {
@@ -74,6 +80,7 @@ export function saveList(selection: ShareSelection): SavedList | null {
     payload,
     savedAt: new Date().toISOString(),
     selection,
+    ...(kind ? { kind } : {}),
   };
   return writeStore([saved, ...readStore()].slice(0, MAX_SAVED_LISTS))
     ? saved
@@ -82,4 +89,17 @@ export function saveList(selection: ShareSelection): SavedList | null {
 
 export function removeSavedList(id: string): boolean {
   return writeStore(readStore().filter((list) => list.id !== id));
+}
+
+export function updateSavedList(
+  id: string,
+  selection: ShareSelection,
+): SavedList | null {
+  const lists = readStore();
+  const current = lists.find((list) => list.id === id);
+  if (!current) return null;
+  const updated = { ...current, payload: encodeShare(selection), selection };
+  return writeStore(lists.map((list) => (list.id === id ? updated : list)))
+    ? updated
+    : null;
 }
