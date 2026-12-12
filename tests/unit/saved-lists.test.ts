@@ -88,7 +88,7 @@ describe("saved lists", () => {
     });
     expect(updateSavedList(original.id, selection)).toBeNull();
     expect(getSavedLists()).toHaveLength(1);
-    expect(getSavedLists()[0].selection).toEqual(revised);
+    expect(getSavedLists()[0]?.selection).toEqual(revised);
   });
 
   it("ignores corrupt payloads and invalid saved timestamps", () => {
