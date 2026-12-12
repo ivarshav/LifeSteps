@@ -70,9 +70,6 @@ export default function HomePage() {
               aria-hidden="true"
               className="hidden p-5 shadow-[var(--shadow-lg)] sm:block"
             >
-              <p className="mb-2 text-sm text-[var(--gray-600)]">
-                דוגמה לרשימת משימות
-              </p>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <strong>{popular[0].title}</strong>
                 <Pill>{countTasks(popular[0])} משימות</Pill>
