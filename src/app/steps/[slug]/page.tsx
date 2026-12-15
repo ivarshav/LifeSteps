@@ -4,11 +4,10 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Container } from "@/components/layout/Container";
 import { Disclaimer } from "@/components/step/Disclaimer";
-import { StatBar } from "@/components/step/StatBar";
 import { StepExperience } from "@/components/step/StepExperience";
 import { StepHeader } from "@/components/step/StepHeader";
 import { Card } from "@/components/ui/Card";
-import { getAllSteps, getCategory, getStep } from "@/lib/content";
+import { getAllSteps, getCategory, getFeaturedSteps, getStep } from "@/lib/content";
 import { absoluteUrl, pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -46,6 +45,10 @@ export default async function StepPage({ params }: Props) {
   const related = (step.relatedStepIds ?? [])
     .map((id) => getStep(id))
     .filter((item): item is NonNullable<typeof item> => item !== null);
+  const reviewed = new Intl.DateTimeFormat("he-IL", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${step.lastReviewed}T00:00:00Z`));
   const howTo = {
     "@context": "https://schema.org",
     "@type": "HowTo",
@@ -85,17 +88,15 @@ export default async function StepPage({ params }: Props) {
       <Breadcrumbs
         items={[
           { href: "/", label: "בית" },
-          {
-            href: `/categories/${category.id}`,
-            label: category.title,
-          },
+          getFeaturedSteps().some(({ id }) => id === step.id)
+            ? { href: "/#popular", label: "פעולות לבחירה" }
+            : { href: `/categories/${category.id}`, label: category.title },
           { label: step.shortTitle ?? step.title },
         ]}
       />
-      <StepHeader step={step} />
-      <StatBar step={step} />
       {step.status === "coming-soon" ? (
         <>
+          <StepHeader step={step} />
           <Card className="my-6 p-6">
             <h2 className="text-xl font-semibold text-[var(--gray-900)]">
               התוכן המלא בהכנה
@@ -114,7 +115,12 @@ export default async function StepPage({ params }: Props) {
           <Disclaimer>{step.disclaimer}</Disclaimer>
         </>
       ) : (
-        <StepExperience relatedSteps={related} step={step} />
+        <StepExperience
+          categoryTitle={category.title}
+          relatedSteps={related}
+          reviewedLabel={reviewed}
+          step={step}
+        />
       )}
     </Container>
   );
