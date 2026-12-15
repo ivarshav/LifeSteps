@@ -143,7 +143,6 @@ button {
 
 .task-row:has([role="checkbox"][aria-checked="true"]) .task-title {
   color: var(--gray-500);
-  opacity: 0.75;
   text-decoration-line: line-through;
 }
 
