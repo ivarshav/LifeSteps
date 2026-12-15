@@ -67,7 +67,7 @@ describe("external-link icons", () => {
 
     render(
       <ProgressProvider stepId="step" taskIds={[task.id]}>
-        <TaskRow task={task} />
+        <TaskRow number={1} task={task} />
       </ProgressProvider>,
     );
     fireEvent.click(

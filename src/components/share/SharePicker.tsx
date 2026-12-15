@@ -34,9 +34,12 @@ export function SharePicker({
     const timer = window.setTimeout(() => {
       setOrigin(window.location.origin);
       setCanUseWebShare("share" in navigator);
+      const guide = new URLSearchParams(window.location.search).get("step");
+      const step = steps.find(({ id }) => id === guide);
+      if (step) setSelection(new Set([step.nid]));
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [steps]);
 
   const shareSelection = useMemo(() => {
     const base = selectionFor(selection);

@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Callout } from "@/components/ui/Callout";
 import type { Task } from "@/lib/schema";
 
-import { formatMoney } from "./StatBar";
+import { formatMoney } from "@/lib/money";
 import { TaskInteraction } from "./TaskInteraction";
 
 function InlineMarkdown({ text }: { text: string }) {
@@ -48,9 +48,11 @@ function MarkdownDetails({ children }: { children: string }) {
 
 export function TaskRow({
   domIdPrefix,
+  number,
   task,
 }: {
   domIdPrefix?: string;
+  number: number;
   task: Task;
 }) {
   const hasDetails = Boolean(
@@ -64,10 +66,11 @@ export function TaskRow({
   return (
     <TaskInteraction
       badges={
-        <>{task.timing ? <Badge variant="due">{task.timing}</Badge> : null}</>
+        task.timing ? <Badge variant="due" className="max-w-full !whitespace-normal">{task.timing}</Badge> : null
       }
       domIdPrefix={domIdPrefix}
       hasDetails={hasDetails}
+      number={number}
       taskId={task.id}
       title={task.title}
     >

@@ -90,3 +90,27 @@ export function countTasks(step: Step): number {
     0,
   );
 }
+
+/**
+ * Editorial picks for the home picker and guide sidebar, in display order.
+ */
+const FEATURED_STEP_IDS = [
+  "get-drivers-license",
+  "moving-home",
+  "getting-married",
+  "travel-abroad",
+  "start-new-job",
+  "pregnancy",
+  "idf-discharge",
+  "child-savings-benefits",
+] as const;
+
+export function getFeaturedSteps(): Step[] {
+  return FEATURED_STEP_IDS.map((id) => {
+    const step = stepById.get(id);
+    if (!step || step.status === "coming-soon") {
+      throw new Error(`Featured step "${id}" is missing or not published`);
+    }
+    return step;
+  });
+}

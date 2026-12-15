@@ -1,12 +1,12 @@
+import { MapPin, Search } from "lucide-react";
 import type { Metadata } from "next";
 
 import { CategoryCard } from "@/components/cards/CategoryCard";
-import { StepCard } from "@/components/cards/StepCard";
+import { PopularActions } from "@/components/home/PopularActions";
 import { Container } from "@/components/layout/Container";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import {
-  countTasks,
   getAllCategories,
   getPublishedSteps,
   getStepsByCategory,
@@ -23,86 +23,61 @@ export const metadata: Metadata = pageMetadata({
 export default function HomePage() {
   const categories = getAllCategories();
   const published = getPublishedSteps();
-  const popular = published.slice(0, 6);
 
   return (
     <>
-      <section className="border-block-end border-[var(--gray-200)] bg-[linear-gradient(160deg,var(--brand-50)_0%,var(--bg)_62%)]">
-        <Container className="grid items-center gap-10 py-10 lg:grid-cols-[1.15fr_.85fr] lg:py-16">
-          <div>
-            <Pill className="bg-[var(--brand-100)] text-[var(--brand-700)]">
-              🇮🇱 מותאם לחיים בישראל
-            </Pill>
-            <h1 className="mt-3 text-[2rem] leading-[1.15] font-bold tracking-[-.02em] text-[var(--gray-900)] sm:text-[2.75rem]">
-              כל צעד בחיים,
-              <br />
-              עם רשימה שאפשר לסמן
-            </h1>
-            <p className="mt-4 max-w-[44ch] text-base leading-[1.55] text-[var(--gray-600)]">
-              כל מה שצריך לעשות באירועי החיים הגדולים — לפי הסדר, עם הסברים,
-              מסמכים ומועדים.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a
-                className="inline-flex items-center justify-center rounded-[var(--radius-md)] border border-transparent bg-[var(--brand-500)] px-6 py-3.5 text-base font-semibold text-white no-underline shadow-[var(--shadow-sm)] hover:bg-[var(--brand-600)] hover:no-underline"
-                href="#categories"
-              >
-                עיון בכל הקטגוריות
-              </a>
-              <a
-                className="inline-flex items-center justify-center rounded-[var(--radius-md)] border border-[var(--gray-200)] bg-[var(--surface)] px-6 py-3.5 text-base font-semibold text-[var(--brand-600)] no-underline shadow-[var(--shadow-sm)] hover:bg-[var(--brand-50)] hover:no-underline"
-                href="/search"
-              >
-                חיפוש צעד
-              </a>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-5 text-sm text-[var(--gray-500)]">
-              <span>✓ בלי הרשמה</span>
-              <span>✓ בלי מסד נתונים</span>
-              <span>
-                ✓ {published.length.toLocaleString("he-IL")} צעדים זמינים
-              </span>
-              <span>✓ השימוש באתר חינם</span>
-            </div>
-          </div>
-          {popular[0] ? (
-            <Card
-              aria-hidden="true"
-              className="hidden p-5 shadow-[var(--shadow-lg)] sm:block"
+      <section className="border-block-end border-[var(--gray-200)] bg-[var(--bg)]">
+        <Container className="flex flex-col items-center py-10 text-center lg:py-[4.5rem]">
+          <Pill className="bg-[var(--brand-100)] text-[var(--brand-700)]">
+            <MapPin aria-hidden size={13} /> מותאם לחיים בישראל
+          </Pill>
+          <h1 className="mt-4 max-w-[20ch] text-[2.25rem] leading-[1.15] font-bold tracking-[-.02em] text-[var(--gray-900)] sm:text-[3.25rem]">
+            מה אתה <span className="text-[var(--brand-600)]">מנסה לעשות</span>?
+          </h1>
+          <p className="mt-4 max-w-[52ch] text-base leading-[1.6] text-[var(--gray-600)] sm:text-lg">
+            בחרו פעולה וקבלו את רשימת המשימות לפי הסדר, עם הסברים,
+            מסמכים ומועדים.
+          </p>
+          <form
+            action="/search"
+            className="mt-8 flex w-full max-w-[620px] items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--gray-200)] bg-[var(--surface)] p-2 shadow-[var(--shadow-md)] focus-within:ring-2 focus-within:ring-[var(--brand-500)]"
+            method="get"
+            role="search"
+          >
+            <label className="sr-only" htmlFor="hero-search">
+              חיפוש צעדים
+            </label>
+            <span className="relative min-w-0 flex-1">
+              <Search aria-hidden className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--gray-500)]" size={17} />
+              <input
+                className="w-full bg-transparent py-2.5 ps-9 pe-2 text-base text-[var(--gray-800)] outline-none"
+                id="hero-search"
+                name="q"
+                placeholder="למשל: רישיון נהיגה"
+                type="search"
+              />
+            </span>
+            <button
+              className="min-h-11 shrink-0 rounded-[var(--radius-pill)] ui-button-primary bg-[var(--brand-500)] px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-[var(--brand-600)] sm:px-6"
+              type="submit"
             >
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <strong>{popular[0].title}</strong>
-                <Pill>{countTasks(popular[0])} משימות</Pill>
-              </div>
-              {popular[0].sections
-                .flatMap((section) => section.tasks)
-                .slice(0, 6)
-                .map((task, index) => (
-                  <div
-                    className="border-block-start flex items-center gap-3 border-[var(--gray-100)] py-2.5 text-sm"
-                    key={task.id}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`grid size-5 place-items-center rounded-md border ${
-                        index < 3
-                          ? "border-[var(--accent-500)] bg-[var(--accent-500)] text-white"
-                          : "border-[var(--gray-300)]"
-                      }`}
-                    >
-                      {index < 3 ? "✓" : ""}
-                    </span>
-                    <span
-                      className={
-                        index < 3 ? "text-[var(--gray-500)] line-through" : ""
-                      }
-                    >
-                      {task.title}
-                    </span>
-                  </div>
-                ))}
-            </Card>
-          ) : null}
+              מצאו לי צעדים
+            </button>
+          </form>
+          <h2 className="mt-9 text-sm font-semibold text-[var(--gray-600)]">
+            או בחרו פעולה והתחילו:
+          </h2>
+          <div className="mt-5 w-full">
+            <PopularActions />
+          </div>
+          <div className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-[var(--gray-500)]">
+            <span>✓ בלי הרשמה</span>
+            <span>✓ בלי מסד נתונים</span>
+            <span>
+              ✓ {published.length.toLocaleString("he-IL")} צעדים זמינים
+            </span>
+            <span>✓ השימוש באתר חינם</span>
+          </div>
         </Container>
       </section>
 
@@ -148,28 +123,6 @@ export default function HomePage() {
                 category={category}
                 key={category.id}
                 stepCount={getStepsByCategory(category.id).length}
-              />
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      <section className="py-10">
-        <Container>
-          <div className="mb-5">
-            <h2 className="text-2xl font-semibold text-[var(--gray-900)]">
-              צעדים להתחיל מהם
-            </h2>
-          </div>
-          <div className="flex gap-4 overflow-x-auto pb-3">
-            {popular.map((step) => (
-              <StepCard
-                category={categories.find(
-                  (category) => category.id === step.categoryId,
-                )}
-                className="min-w-[262px] flex-[0_0_262px]"
-                key={step.id}
-                step={step}
               />
             ))}
           </div>

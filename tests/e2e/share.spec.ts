@@ -245,7 +245,7 @@ test("keeps global sharing navigation usable at responsive breakpoints", async (
       mobileNav.getByRole("link", { name: "שיתוף רשימה" }),
     ).toBeVisible();
     await expect(
-      mobileNav.getByRole("link", { name: "הרשימות ששמרתי" }),
+      mobileNav.getByRole("link", { name: "הרשימות שלי" }),
     ).toBeVisible();
     await expectNoOverflow(page);
   }
@@ -255,7 +255,7 @@ test("keeps global sharing navigation usable at responsive breakpoints", async (
   const desktopNav = page.getByRole("navigation", { name: "ניווט ראשי" });
   const shareLink = desktopNav.getByRole("link", { name: "שיתוף רשימה" });
   const savedLink = desktopNav.getByRole("link", {
-    name: "הרשימות ששמרתי",
+    name: "הרשימות שלי",
   });
   await expect(shareLink).toBeVisible();
   await expect(savedLink).toBeVisible();
