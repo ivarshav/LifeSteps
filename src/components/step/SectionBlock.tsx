@@ -7,10 +7,12 @@ export function SectionBlock({
   domIdPrefix,
   index,
   section,
+  taskOffset = 0,
 }: {
   domIdPrefix?: string;
   index: number;
   section: Section;
+  taskOffset?: number;
 }) {
   return (
     <section
@@ -39,8 +41,13 @@ export function SectionBlock({
         </p>
       ) : null}
       <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--gray-200)] shadow-[var(--shadow-sm)]">
-        {section.tasks.map((task) => (
-          <TaskRow domIdPrefix={domIdPrefix} key={task.id} task={task} />
+        {section.tasks.map((task, taskIndex) => (
+          <TaskRow
+            domIdPrefix={domIdPrefix}
+            key={task.id}
+            number={taskOffset + taskIndex + 1}
+            task={task}
+          />
         ))}
       </div>
     </section>
