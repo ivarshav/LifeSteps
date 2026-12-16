@@ -25,6 +25,28 @@ describe("personal path", () => {
     expect(ids(build(["married", "write-will", "before-surgery"]))).toEqual([]);
   });
 
+  it("adds the renovation guide and all six car guides only for their explicit selections", () => {
+    const vehicle = [
+      "get-drivers-license",
+      "buy-new-car",
+      "buy-used-car",
+      "car-insurance",
+      "car-periodic-service",
+      "sell-car",
+    ];
+    const both = build(["renovation", "vehicle"]);
+    expect(both.items.map(({ guide, group }) => [guide.id, group])).toEqual(
+      ["home-renovation", ...vehicle].map((id) => [id, "direct"]),
+    );
+    expect(both.unmatched).toEqual([]);
+    expect(both.refinements).toEqual([]);
+    expect(ids(build(["renovation"]))).toEqual(["home-renovation"]);
+    expect(ids(build(["vehicle"]))).toEqual(vehicle);
+    expect(ids(build(["move"]))).not.toContain("home-renovation");
+    expect(ids(build(["move"]))).not.toContain("buy-new-car");
+    expect(ids(build(["vehicle"]))).not.toContain("after-car-accident");
+  });
+
   it("covers all four example stages from the published catalog", () => {
     expect(ids(build(["wedding", "birth", "enlistment", "retire"]))).toEqual(
       expect.arrayContaining([
