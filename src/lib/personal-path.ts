@@ -278,6 +278,16 @@ export const lifeStages: readonly Stage[] = [
     ],
   },
   {
+    id: "renovation",
+    label: "לקראת שיפוץ דירה",
+    direct: [
+      {
+        guideId: "home-renovation",
+        reason: "לקראת שיפוץ: איך לתכנן תקציב, לבדוק אם צריך היתר ולבחור קבלן.",
+      },
+    ],
+  },
+  {
     id: "relocation",
     label: "לקראת רילוקיישן",
     direct: [
@@ -439,6 +449,37 @@ export const lifeStages: readonly Stage[] = [
         guideId: "lasting-power-of-attorney",
         reason:
           "אם ההורה רוצה להיערך מראש למצב שבו לא יוכל לקבל החלטות, אפשר לקרוא על ייפוי כוח מתמשך.",
+      },
+    ],
+  },
+  {
+    id: "vehicle",
+    label: "רכב",
+    direct: [
+      {
+        guideId: "get-drivers-license",
+        reason: "לקראת הוצאת רישיון: מהבקשה הראשונה ועד מבחן הנהיגה.",
+      },
+      {
+        guideId: "buy-new-car",
+        reason: "לפני שקונים רכב חדש: מה לבדוק בהזמנה, במימון וביום המסירה.",
+      },
+      {
+        guideId: "buy-used-car",
+        reason:
+          "לפני שקונים רכב יד שנייה: מה לבדוק ברכב ובמסמכים לפני העברת בעלות.",
+      },
+      {
+        guideId: "car-insurance",
+        reason: "כדי לבחור ביטוח רכב: מה להשוות בהצעות, בכיסוי ובהחרגות.",
+      },
+      {
+        guideId: "car-periodic-service",
+        reason: "מה להכין לטיפול או לטסט, ומה עושים אם מתגלים ליקויים.",
+      },
+      {
+        guideId: "sell-car",
+        reason: "לקראת מכירה: איך להכין את הרכב, לקבל תשלום ולהעביר בעלות.",
       },
     ],
   },
