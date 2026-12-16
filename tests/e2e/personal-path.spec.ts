@@ -42,6 +42,62 @@ test("skips by keyboard and still finds sensitive guides via ordinary search", a
   ).toBeVisible();
 });
 
+test("renovation is an ordinary life step and the single car choice adds all six car guides", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/personal-path/");
+  const ordinary = page.getByRole("group", {
+    name: /אפשר לבחור כמה שלבים, או לדלג/,
+  });
+  const renovation = ordinary.getByRole("checkbox", {
+    name: "לקראת שיפוץ דירה",
+    exact: true,
+  });
+  const vehicle = ordinary.getByRole("checkbox", { name: "רכב", exact: true });
+  await expect(
+    page.getByRole("checkbox", {
+      name: /^(?:לקראת )?(?:קניית רכב|ביטוח רכב|מכירת רכב|טיפול תקופתי|הוצאת רישיון)/,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("checkbox", { name: "רכב", exact: true }),
+  ).toHaveCount(1);
+  await expect(ordinary.getByRole("checkbox").nth(-2)).toHaveAccessibleName(
+    "רכב",
+  );
+  await expect(ordinary.getByRole("checkbox").last()).toHaveAccessibleName(
+    "שלב אחר",
+  );
+  await expect(vehicle).not.toBeChecked();
+  await expect(renovation).not.toBeChecked();
+  await renovation.check();
+  await page.getByRole("button", { name: showPath }).click();
+  const direct = page.getByRole("region", { name: "מדריכים לשלב שבחרת" });
+  await expect(direct.getByRole("link")).toHaveText(["שיפוץ דירה"]);
+  await page.getByRole("button", { name: "עריכת תשובות" }).click();
+  await expect(renovation).toBeChecked();
+  await vehicle.check();
+  await page.getByRole("button", { name: showPath }).click();
+  await expect(direct.getByRole("link")).toHaveText([
+    "שיפוץ דירה",
+    "הוצאת רישיון נהיגה",
+    "קניית רכב חדש",
+    "קניית רכב יד שנייה",
+    "ביטוח רכב",
+    "טיפול תקופתי וטסט",
+    "מכירת רכב",
+  ]);
+  await expect(
+    page.locator('a[href="/steps/after-car-accident/"]'),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "עריכת תשובות" }).click();
+  await expect(vehicle).toBeChecked();
+  await page.getByRole("button", { name: skip }).click();
+  await expect(direct).toHaveCount(0);
+  await expect(page.getByText(/לא נבחר שלב חיים/)).toBeVisible();
+});
+
 test("combines wedding, birth and retirement without showing a divorce suggestion", async ({
   page,
 }) => {
