@@ -4,6 +4,7 @@ import type { KeyboardEvent } from "react";
 
 const links = [
   { href: "/", label: "בית" },
+  { href: "/personal-path/", label: "מסלול אישי" },
   { href: "/#categories", label: "קטגוריות" },
   { href: "/share", label: "שיתוף רשימה" },
   { href: "/saved", label: "הרשימות ששמרתי" },

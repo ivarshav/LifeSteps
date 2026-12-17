@@ -106,27 +106,33 @@ export default function HomePage() {
         </Container>
       </section>
 
-      <section className="py-10">
+      <section className="py-10" id="personal-path-entry">
         <Container>
           <div className="mb-5">
             <h2 className="text-2xl font-semibold text-[var(--gray-900)]">
               מה רלוונטי עבורך?
             </h2>
             <p className="mt-1 text-[var(--gray-500)]">
-              בהמשך נוכל להתאים את הסדר אליך. בינתיים כל התוכן פתוח וזמין.
+              שאלון קצר יציע מדריכים לשלב שלך בחיים. כל התוכן פתוח וזמין גם
+              בלעדיו.
             </p>
           </div>
           <Card className="flex flex-wrap items-center gap-5 border-[var(--brand-100)] bg-[linear-gradient(100deg,var(--brand-50),var(--accent-50))] p-6">
-            <div className="min-w-60 flex-1">
+            <div className="min-w-0 flex-[1_1_15rem]">
               <h3 className="text-lg font-semibold text-[var(--gray-900)]">
-                עוד לא סיפרת לנו כלום 🙂
+                מסלול אישי לפי מה שקורה בחיים שלך
               </h3>
               <p className="mt-1.5 max-w-[58ch] text-sm text-[var(--gray-600)]">
-                התאמה אישית תגיע בגרסה הבאה. היא תהיה אופציונלית, בלי חשבון,
-                ותמיד תשאיר את כל הצעדים גלויים.
+                אפשר לדלג על שאלות ולקבל הצעות בלי חשבון. כל הצעדים יישארו
+                גלויים.
               </p>
             </div>
-            <Pill>בקרוב: מסלול אישי</Pill>
+            <a
+              className="ui-button-primary inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-transparent bg-[var(--brand-500)] px-6 py-3.5 text-base font-semibold no-underline shadow-[var(--shadow-sm)] hover:bg-[var(--brand-600)] hover:no-underline"
+              href="/personal-path/"
+            >
+              למסלול האישי
+            </a>
           </Card>
         </Container>
       </section>

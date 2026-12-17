@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getSavedLists, removeSavedList, saveList } from "@/lib/saved-lists";
+import {
+  getSavedLists,
+  removeSavedList,
+  saveList,
+  updateSavedList,
+} from "@/lib/saved-lists";
 import { encodeShare, type ShareSelection } from "@/lib/share";
 
 const selection: ShareSelection = {
@@ -58,6 +63,47 @@ describe("saved lists", () => {
     expect(getSavedLists()).toEqual([
       expect.objectContaining({ id: saved.id, selection }),
     ]);
+  });
+
+  it("updates the same record atomically and keeps its personal-path kind", () => {
+    const original = saveList(selection, "personal-path");
+    if (!original) throw new Error("Expected local storage write to succeed");
+    const revised: ShareSelection = {
+      ...selection,
+      s: [
+        [12, [1, 5]],
+        [24, []],
+      ],
+    };
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    expect(updateSavedList(original.id, revised)).toMatchObject({
+      id: original.id,
+      savedAt: original.savedAt,
+      kind: "personal-path",
+      selection: revised,
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    write.mockImplementation(() => {
+      throw new Error("Full storage");
+    });
+    expect(updateSavedList(original.id, selection)).toBeNull();
+    expect(getSavedLists()).toHaveLength(1);
+    expect(getSavedLists()[0]?.selection).toEqual(revised);
+  });
+
+  it("keeps identically named personal paths independently editable and removable", () => {
+    const one = saveList(selection, "personal-path");
+    const two = saveList(selection, "personal-path");
+    if (!one || !two) throw new Error("Expected both paths to save");
+    expect(one.id).not.toBe(two.id);
+    const revised = { ...selection, t: "שם חדש" };
+    expect(updateSavedList(two.id, revised, "personal-path")?.id).toBe(two.id);
+    expect(getSavedLists().map((list) => list.selection.t)).toEqual([
+      "שם חדש",
+      selection.t,
+    ]);
+    expect(removeSavedList(two.id)).toBe(true);
+    expect(getSavedLists().map((list) => list.id)).toEqual([one.id]);
   });
 
   it("ignores corrupt payloads and invalid saved timestamps", () => {
