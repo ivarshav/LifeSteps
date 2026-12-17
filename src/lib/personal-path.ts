@@ -278,12 +278,62 @@ export const lifeStages: readonly Stage[] = [
     ],
   },
   {
+    id: "purchase",
+    label: "לקראת קניית דירה",
+    direct: [
+      {
+        guideId: "buy-apartment",
+        reason: "אם קונים דירה יד שנייה: מה לבדוק לפני החתימה.",
+      },
+      {
+        guideId: "buy-from-developer",
+        reason: "אם קונים דירה חדשה מקבלן: מה לבדוק במפרט, בחוזה ובבטוחות.",
+      },
+      {
+        guideId: "get-mortgage",
+        reason: "אם צריך משכנתא: איך מבקשים אישור עקרוני ומשווים הצעות.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "moving-home",
+        reason: "אם מתכננים לעבור לדירה: אריזה, עדכון כתובת והעברת שירותים.",
+      },
+      {
+        guideId: "sell-apartment",
+        reason: "אם מוכרים דירה כדי לקנות אחרת: מה להכין לקראת המכירה.",
+      },
+      {
+        guideId: "home-renovation",
+        reason: "אם מתכננים לשפץ אחרי הקנייה: איך לתכנן תקציב ולבחור קבלן.",
+      },
+      {
+        guideId: "investment-property",
+        reason: "אם קונים להשקעה: מה לבדוק לגבי מסים, שכירות והוצאות.",
+      },
+      {
+        guideId: "check-plumbing-inspection",
+        reason: "לפני החתימה, אפשר לבדוק את מצב הצנרת ולחפש סימני נזילה.",
+      },
+    ],
+  },
+  {
     id: "renovation",
     label: "לקראת שיפוץ דירה",
     direct: [
       {
         guideId: "home-renovation",
         reason: "לקראת שיפוץ: איך לתכנן תקציב, לבדוק אם צריך היתר ולבחור קבלן.",
+      },
+    ],
+    adjacent: [
+      {
+        guideId: "replace-water-heater-solar",
+        reason: "אם השיפוץ כולל החלפת דוד שמש: מה לבדוק לגבי הגג והצנרת.",
+      },
+      {
+        guideId: "install-water-filter-home",
+        reason: "אם רוצים להתקין מסנן מים: איך משווים בין סוגי המסננים.",
       },
     ],
   },
