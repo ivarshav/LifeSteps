@@ -75,6 +75,14 @@ test("renovation is an ordinary life step and the single car choice adds all six
   await page.getByRole("button", { name: showPath }).click();
   const direct = page.getByRole("region", { name: "מדריכים לשלב שבחרת" });
   await expect(direct.getByRole("link")).toHaveText(["שיפוץ דירה"]);
+  const optional = page.getByRole("region", { name: adjacent });
+  await expect(optional.getByRole("link")).toHaveText([
+    "החלפת דוד שמש סולרי",
+    "התקנת מסנן מים ביתי",
+  ]);
+  await expect(
+    optional.getByRole("checkbox", { checked: false }),
+  ).toHaveCount(2);
   await page.getByRole("button", { name: "עריכת תשובות" }).click();
   await expect(renovation).toBeChecked();
   await vehicle.check();
@@ -96,6 +104,65 @@ test("renovation is an ordinary life step and the single car choice adds all six
   await page.getByRole("button", { name: skip }).click();
   await expect(direct).toHaveCount(0);
   await expect(page.getByText(/לא נבחר שלב חיים/)).toBeVisible();
+});
+
+test("apartment purchase shows the eight guides and keeps each guide individually selectable", async ({
+  page,
+}) => {
+  await page.goto("/personal-path/");
+  const ordinary = page.getByRole("group", {
+    name: /אפשר לבחור כמה שלבים, או לדלג/,
+  });
+  const purchase = ordinary.getByRole("checkbox", {
+    name: "לקראת קניית דירה",
+    exact: true,
+  });
+  await expect(purchase).not.toBeChecked();
+  await purchase.check();
+  await page.getByRole("button", { name: showPath }).click();
+
+  const direct = page.getByRole("region", { name: "מדריכים לשלב שבחרת" });
+  const optional = page.getByRole("region", { name: adjacent });
+  const expected = [
+    [direct, "buy-apartment", "קניית דירה"],
+    [direct, "buy-from-developer", "קניית דירה מקבלן"],
+    [direct, "get-mortgage", "לקיחת משכנתא"],
+    [optional, "moving-home", "מעבר דירה"],
+    [optional, "sell-apartment", "מכירת דירה"],
+    [optional, "home-renovation", "שיפוץ דירה"],
+    [optional, "investment-property", "נדל״ן להשקעה"],
+    [optional, "check-plumbing-inspection", "בדיקת מערכת אינסטלציה לפני רכישת דירה"],
+  ] as const;
+  await expect(direct.getByRole("link")).toHaveCount(3);
+  await expect(optional.getByRole("link")).toHaveCount(5);
+  for (const [region, id, title] of expected) {
+    await expect(region.getByRole("link", { name: title, exact: true })).toHaveAttribute(
+      "href",
+      `/steps/${id}/`,
+    );
+    const toggle = region.getByRole("checkbox", {
+      name: `לכלול ברשימה: ${title}`,
+      exact: true,
+    });
+    if (region === direct) {
+      await expect(toggle).toBeChecked();
+      await toggle.uncheck();
+      await expect(toggle).not.toBeChecked();
+    } else {
+      await expect(toggle).not.toBeChecked();
+      await toggle.check();
+      await expect(toggle).toBeChecked();
+    }
+  }
+
+  await page.getByRole("button", { name: "עריכת תשובות" }).click();
+  await expect(purchase).toBeChecked();
+  await ordinary.getByRole("checkbox", { name: "לקראת שיפוץ דירה" }).check();
+  await page.getByRole("button", { name: showPath }).click();
+  const renovationLink = page.getByRole("link", { name: "שיפוץ דירה", exact: true });
+  await expect(renovationLink).toHaveCount(1);
+  await expect(direct.getByRole("link", { name: "שיפוץ דירה", exact: true })).toBeVisible();
+  await expect(optional.getByRole("link")).toHaveCount(6);
 });
 
 test("combines wedding, birth and retirement without showing a divorce suggestion", async ({
