@@ -25,7 +25,12 @@ describe("personal path", () => {
     expect(ids(build(["married", "write-will", "before-surgery"]))).toEqual([]);
   });
 
-  it("adds the renovation guide and all six car guides only for their explicit selections", () => {
+  it("adds all renovation and car guides only for their explicit selections", () => {
+    const renovation = [
+      "home-renovation",
+      "replace-water-heater-solar",
+      "install-water-filter-home",
+    ];
     const vehicle = [
       "get-drivers-license",
       "buy-new-car",
@@ -36,15 +41,41 @@ describe("personal path", () => {
     ];
     const both = build(["renovation", "vehicle"]);
     expect(both.items.map(({ guide, group }) => [guide.id, group])).toEqual(
-      ["home-renovation", ...vehicle].map((id) => [id, "direct"]),
+      [
+        ...["home-renovation", ...vehicle].map((id) => [id, "direct"]),
+        ...renovation.slice(1).map((id) => [id, "adjacent"]),
+      ],
     );
     expect(both.unmatched).toEqual([]);
     expect(both.refinements).toEqual([]);
-    expect(ids(build(["renovation"]))).toEqual(["home-renovation"]);
+    expect(ids(build(["renovation"]))).toEqual(renovation);
     expect(ids(build(["vehicle"]))).toEqual(vehicle);
     expect(ids(build(["move"]))).not.toContain("home-renovation");
     expect(ids(build(["move"]))).not.toContain("buy-new-car");
     expect(ids(build(["vehicle"]))).not.toContain("after-car-accident");
+  });
+
+  it("maps apartment purchase to all eight published guides and merges the overlapping renovation recommendation", () => {
+    const purchase = build(["purchase"]);
+    expect(purchase.items.map(({ guide, group }) => [guide.id, group])).toEqual([
+      ["buy-apartment", "direct"],
+      ["buy-from-developer", "direct"],
+      ["get-mortgage", "direct"],
+      ["moving-home", "adjacent"],
+      ["sell-apartment", "adjacent"],
+      ["home-renovation", "adjacent"],
+      ["investment-property", "adjacent"],
+      ["check-plumbing-inspection", "adjacent"],
+    ]);
+    expect(purchase.unmatched).toEqual([]);
+    expect(purchase.refinements).toEqual([]);
+    const combined = build(["purchase", "renovation"]);
+    expect(combined.items).toHaveLength(10);
+    const shared = combined.items.filter(({ guide }) => guide.id === "home-renovation");
+    expect(shared).toHaveLength(1);
+    expect(shared[0]).toMatchObject({ group: "direct" });
+    expect(shared[0]?.reasons).toHaveLength(2);
+    expect(ids(build(["move", "renovation"]))).not.toContain("check-plumbing-inspection");
   });
 
   it("covers all four example stages from the published catalog", () => {
